@@ -4,7 +4,7 @@ The website for **Georgetown Collegiate Investors (GCI)**, with a login in the t
 
 | Part | Address | Who can open it |
 |---|---|---|
-| **Public site** | `/`, `/about`, `/team`, `/training`, `/apply`, `/publications` | Everyone |
+| **Public site** | `/`, `/structure`, `/values`, `/team`, `/training-program`, `/advanced-training`, `/analysts`, `/investors`, `/blog` | Everyone |
 | **Member portal** | `/members/...` | People on the member list, signed in with Google |
 | **Board admin** | `/admin/...` | Board members |
 
@@ -147,7 +147,9 @@ On Render's free plan, the first visit after 15 idle minutes takes about a minut
 
 ### Moving the domain
 
-The blog, photos, sample PDFs, investor form and the password-protected member pages are still on Squarespace, and this site links to them. **Keep Squarespace running.** Before pointing `georgetowninvest.com` here, set `OLD_SITE_URL` to the site's `squarespace.com` address, or those links will lead back to this app.
+The public pages copy the layout and page addresses of the Squarespace site as of January 2027. Its fonts need an Adobe Fonts license, so these pages use the closest free ones; the note at the top of `public.css` says how to switch.
+
+The blog posts, photos, sample PDFs, investor form and the password-protected member pages are still on Squarespace, and this site links to them. **Keep Squarespace running.** Before pointing `georgetowninvest.com` here, set `OLD_SITE_URL` to the site's `squarespace.com` address, or those links will lead back to this app.
 
 ## How attendance counts
 

@@ -1,42 +1,29 @@
 {% extends "public/layout.html" %}
 {% block title %}Home{% endblock %}
+{% block page %}home{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <img src="{{ site.PHOTOS.team }}?format=1500w" srcset="{{ site.PHOTOS.team }}?format=750w 750w, {{ site.PHOTOS.team }}?format=1500w 1500w, {{ site.PHOTOS.team }}?format=2500w 2500w"
-       sizes="100vw" width="2500" height="1667" alt="GCI members in suits on the steps of a stone campus building">
-  <div class="container">
-    <div class="hero-text">
-      <h1>Raising the next generation of <span>finance leaders.</span></h1>
-      <div class="d-flex flex-wrap gap-3">
-        <a class="btn btn-accent btn-lg" href="{{ site.TRAINING_FORM }}" target="_blank" rel="noopener">Sign up for training</a>
-        <a class="btn btn-outline-light btn-lg" href="{{ url_for('public_routes.show', page='apply') }}">Ways to join</a>
-      </div>
-    </div>
-  </div>
+  <img src="{{ site.PHOTOS.team }}?format=1500w" srcset="{{ site.PHOTOS.team }}?format=1500w 1500w, {{ site.PHOTOS.team }}?format=2500w 2500w" sizes="max(100vw, 130vh)" alt="GCI members in suits on the steps of a stone campus building">
+  <div class="wrap"><h1>Raising the next generation of <span>finance leaders.</span></h1></div>
 </section>
 
-<section class="container band">
-  <div class="row g-5">
-    <div class="col-lg-6">
-      <h2>Students pick the stocks, with students' money</h2>
-      <p class="lead">GCI is Georgetown's student-owned equity fund. Analysts in six sectors research companies and pitch them, and invested members vote on what the fund buys and sells.</p>
-      <a href="{{ url_for('public_routes.show', page='about') }}">How the club works</a>
+<section class="wrap">
+  <a class="button" href="{{ site.TRAINING_FORM }}" target="_blank" rel="noopener">Sign-up for training!</a>
+  <div class="grid intro">
+    <div class="six stats">
+      <div class="box"><p class="big">250+</p><hr><p>INVESTED PARTNERS</p></div>
+      <div class="box"><p class="big">80+</p><hr><p>ANALYSTS</p></div>
+      <div class="box navy"><p class="big">$150k+</p><hr><p>AUM</p></div>
     </div>
-    <div class="col-lg-6">
-      <dl class="facts">
-        {% for number, label in site.FACTS %}<div><dt>{{ label }}</dt><dd>{{ number }}</dd></div>{% endfor %}
-      </dl>
+    <div class="six">
+      <h2>Georgetown Collegiate Investors</h2>
+      <p>Established in 1994, Georgetown Collegiate Investors, LLC is the <strong>largest student-run &amp; student-owned equity investment fund in the country</strong>. Every invested member, from our Junior Analysts to our CEO, takes great pride in our research resulting in long-term outperformance. With over 250 invested partners, we remain committed to successfully <strong>managing over $135,000 in solely student-contributed assets</strong> by ensuring our analysts are well trained and deeply excited about the markets.</p>
     </div>
   </div>
-</section>
-
-<section class="wash">
-  <div class="container band">
-    <h2>Where our analysts have gone</h2>
-    <ul class="names">{% for name in site.PLACEMENTS %}<li>{{ name }}</li>{% endfor %}</ul>
-    <h2 class="mt-5">Partnerships</h2>
-    <ul class="names small-names">{% for name, url in site.PARTNERS %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a></li>{% endfor %}</ul>
-  </div>
+  <h3 class="large">Our analyst placements</h3>
+  <ul class="logos">{% for name, logo in site.PLACEMENTS %}<li><img src="{{ logo }}?format=300w" alt="{{ name }}" loading="lazy"></li>{% endfor %}</ul>
+  <h3 class="large">Our partnerships</h3>
+  <div class="strip">{% for name, photo, url in site.PARTNERS %}<a href="{{ url }}" target="_blank" rel="noopener"><img src="{{ photo }}?format=750w" alt="{{ name }}"></a>{% endfor %}</div>
 </section>
 {% endblock %}

@@ -8,12 +8,13 @@ from app import public_content
 
 public_routes = Blueprint("public_routes", __name__)
 
-# addresses from the Squarespace site, so old links and search results keep working
-OLD_PATHS = {
-    "structure": "about", "values": "about",
-    "training-program": "training", "advanced-training": "training",
-    "analysts": "apply", "investors": "apply",
-}
+PAGES = ("structure", "values", "team", "training-program", "advanced-training", "analysts", "investors", "blog")
+# menu headings on georgetowninvest.com have an address too, which opens the first page under them
+HEADINGS = {"about": "structure", "training": "training-program", "apply": "analysts", "publications": "blog"}
+
+
+def any_of(paths):
+    return f"any({', '.join(repr(path) for path in paths)})"
 
 
 @public_routes.context_processor
@@ -26,11 +27,11 @@ def home():
     return render_template("public/home.html")
 
 
-@public_routes.route("/<any(about, team, training, apply, publications):page>")
+@public_routes.route(f"/<{any_of(PAGES)}:page>")
 def show(page):
     return render_template(f"public/{page}.html")
 
 
-@public_routes.route(f"/<any({', '.join(repr(path) for path in OLD_PATHS)}):path>")
-def old_path(path):
-    return redirect(url_for("public_routes.show", page=OLD_PATHS[path]), 301)
+@public_routes.route(f"/<{any_of(HEADINGS)}:heading>")
+def heading(heading):
+    return redirect(url_for("public_routes.show", page=HEADINGS[heading]))

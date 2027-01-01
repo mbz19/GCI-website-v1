@@ -1,0 +1,16 @@
+{% extends "public/layout.html" %}
+{% block title %}The GCI Blog{% endblock %}
+
+{% block content %}
+<h1 class="skip">The GCI Blog</h1>
+<div class="blog-bar"></div>
+<div class="wrap posts">
+  {% for title, author, date, url, photo in site.POSTS %}
+  <article>
+    <a href="{{ url }}" target="_blank" rel="noopener"><img src="{{ photo }}?format=750w" alt="" loading="lazy"><h2>{{ title }}</h2></a>
+    <p>{{ author }} <span aria-hidden="true">·</span> {{ date }}</p>
+  </article>
+  {% endfor %}
+</div>
+<p class="wrap older"><a href="{{ site.BLOG }}" target="_blank" rel="noopener">Older posts</a></p>
+{% endblock %}

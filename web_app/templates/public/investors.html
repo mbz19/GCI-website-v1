@@ -1,0 +1,33 @@
+{% extends "public/layout.html" %}
+{% block title %}Investors{% endblock %}
+
+{% block content %}
+<div class="wrap investors">
+  <h1 class="center">Investors</h1>
+  <h3 class="center tagline">Invest in opportunity</h3>
+  <div class="grid">
+    <img class="six" src="{{ site.PHOTOS.investors }}?format=1500w" alt="The statue of John Carroll in front of Healy Hall">
+    <div class="six">
+      <p>Own a share of a fund that Georgetown students run themselves, along with more than 250 other invested partners.</p>
+      <a class="button" href="{{ site.INVESTOR_FORM }}">Fill out the form to become an invested partner</a>
+      <ul>
+        <li>You can start with $185. Your money goes into the whole portfolio, a mix of growth and value stocks across sectors.</li>
+        <li>Invested members vote on every pitch, so you help decide what the fund buys and sells.</li>
+      </ul>
+      <h2 class="center">Our Portfolio by Sector</h2>
+      <div class="chart">
+        <ul>{% for sector, percent, color in site.PORTFOLIO_BY_SECTOR %}<li title="{{ percent }}%"><i style="background: {{ color }}"></i>{{ sector }}<span class="skip"> {{ percent }}%</span></li>{% endfor %}</ul>
+        {% set total = site.PORTFOLIO_BY_SECTOR | sum(attribute=1) %}
+        {% set ns = namespace(start=0) %}
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          {% for sector, percent, color in site.PORTFOLIO_BY_SECTOR %}
+          {% set share = 100 * percent / total %}
+          <circle cx="50" cy="50" r="40" pathLength="100" stroke="{{ color }}" stroke-dasharray="{{ share - 0.3 }} 100" stroke-dashoffset="{{ -ns.start }}"/>
+          {% set ns.start = ns.start + share %}
+          {% endfor %}
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

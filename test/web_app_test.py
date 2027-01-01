@@ -8,6 +8,7 @@ from app.portfolio import SORT_KEYS, yahoo_ticker
 from app.tables import MemoryData
 from web_app import create_app
 from web_app.auth import oauth
+from web_app.routes.public_routes import PAGES
 
 NOW = datetime(2027, 1, 28, 12, 0)  # after the 1/20 and 1/27 meetings
 
@@ -203,21 +204,23 @@ def test_public_pages_open_without_an_account(app, data, monkeypatch):
 
     monkeypatch.setattr(data.members, "rows", fail)
     client = app.test_client()
-    for url in ("/", "/about", "/team", "/training", "/apply", "/publications"):
+    for url in ("/", *(f"/{name}" for name in PAGES)):
         html = page(client, url)
-        assert 'href="/members"' in html and "Member login" in html
+        assert 'class="login" href="/members">Login' in html
+        assert "contact@georgetowninvest.com" in html
+        assert all(src.startswith("https://") for src in re.findall(r'<img[^>]* src="([^"]*)"', html))
         assert 'content="noindex"' not in html
 
 
 def test_the_login_button_leads_to_the_portal(app, sign_in):
     response = app.test_client().get("/members")
     assert response.headers["Location"] == "/login"
-    assert "Open portal" in page(sign_in(MEMBER), "/")
+    assert "Portal</a>" in page(sign_in(MEMBER), "/")
 
 
-def test_old_addresses_still_work(app):
-    for old, new in (("/structure", "/about"), ("/training-program", "/training"), ("/investors", "/apply")):
-        assert app.test_client().get(old).headers["Location"] == new
+def test_menu_headings_open_their_first_page(app):
+    for heading, first in (("/about", "/structure"), ("/apply", "/analysts"), ("/publications", "/blog")):
+        assert app.test_client().get(heading).headers["Location"] == first
 
 
 # --- member pages ---

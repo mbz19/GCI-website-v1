@@ -2,26 +2,29 @@
 {% block title %}Team{% endblock %}
 
 {% block content %}
-<div class="container band">
+<div class="wrap team">
   <h1>Meet the team</h1>
-  <h2>Board of directors</h2>
-  <ul class="people">
-    {% for name, year, role, email in site.BOARD_OF_DIRECTORS %}
-    <li><strong>{{ name }}</strong> <span class="quiet">{{ year }}</span><br>{{ role }}<br><a href="mailto:{{ email }}">{{ email }}</a></li>
-    {% endfor %}
-  </ul>
-  <h2 class="mt-5">Vice presidents</h2>
-  <ul class="people">{% for name, role in site.VICE_PRESIDENTS %}<li><strong>{{ name }}</strong><br>{{ role }}</li>{% endfor %}</ul>
-</div>
-<section class="wash">
-  <div class="container band">
-    <h2>Sector leads</h2>
-    <div class="table-responsive">
-      <table class="table">
-        <thead><tr><th>Sector</th><th>Sector head</th><th>Junior sector head</th></tr></thead>
-        <tbody>{% for sector, head, junior in site.SECTOR_LEADS %}<tr><td>{{ sector }}</td><td>{{ head }}</td><td>{{ junior }}</td></tr>{% endfor %}</tbody>
-      </table>
+  <h2>Board of Directors</h2>
+  {% for person in site.BOARD_OF_DIRECTORS %}
+  <section class="grid director">
+    <img class="two" src="{{ person.photo }}?format=500w" alt="{{ person.name }}"{% if loop.index > 3 %} loading="lazy"{% endif %}>
+    <div class="ten">
+      <h3><a href="{{ person.linkedin }}" target="_blank" rel="noopener">{{ person.name }}</a> ({{ person.year }}) | {{ person.role }}</h3>
+      <p>{{ person.bio }}</p>
+      <p>Email: <a href="mailto:{{ person.email }}">{{ person.email }}</a></p>
     </div>
+  </section>
+  {% endfor %}
+  <h2 class="group">Vice Presidents</h2>
+  <ul class="vps">{% for name, role, photo in site.VICE_PRESIDENTS %}<li><img src="{{ photo }}?format=500w" alt="" loading="lazy">{{ name }} | {{ role }}</li>{% endfor %}</ul>
+  <h2 class="group">Sectors</h2>
+  <div class="grid sectors">
+    {% for sector, leads in site.SECTOR_LEADS %}
+    <section class="four">
+      <h3>{{ sector }}</h3>
+      {% for name, role, photo in leads %}<div class="lead"><p><strong>{{ name }} ({{ role }})</strong></p><img src="{{ photo }}?format=500w" alt="" loading="lazy"></div>{% endfor %}
+    </section>
+    {% endfor %}
   </div>
-</section>
+</div>
 {% endblock %}

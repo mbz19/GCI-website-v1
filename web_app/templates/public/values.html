@@ -1,0 +1,17 @@
+{% extends "public/layout.html" %}
+{% block title %}Our Values{% endblock %}
+{% block page %}padded{% endblock %}
+
+{% block content %}
+<div class="wrap values">
+  <h1>We are what we <span>believe in.</span></h1>
+  <div class="grid">
+    <div class="five">
+      {% for name, text, height, icon in site.VALUES %}
+      <section><img src="{{ icon }}?format=300w" alt="" style="height: {{ height }}px"><h2>{{ name }}</h2><p>{{ text }}</p></section>
+      {% endfor %}
+    </div>
+    <img class="seven" src="{{ site.PHOTOS.our_values }}?format=1500w" alt="GCI members in business dress on the steps of a campus building">
+  </div>
+</div>
+{% endblock %}
