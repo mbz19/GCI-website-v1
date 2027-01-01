@@ -1,29 +1,14 @@
 # app/attendance.py
+# Turns check-in form responses into attendance. Only GBMs on the meeting list count.
 
-from datetime import date, datetime, time, timedelta
+from datetime import datetime
 
-FIRST_MEETING = date(2026, 9, 30)   # default start date: first Wednesday meeting of the semester
-MEETING_COUNT = 16                  # default length: 16 weekly meetings
-MEETING_WEEKDAY = 2                 # Monday is 0, Wednesday is 2
-WINDOW_START = time(20, 0)          # 8:00 pm, start meetings
-WINDOW_END = time(21, 0)            # 9:00 pm, end meetings
+from app.meetings import held_meetings
+from app.members import clean_email
 
-
-def meeting_dates(first=FIRST_MEETING, count=MEETING_COUNT):
-    return [first + timedelta(weeks=i) for i in range(count)]
-
-
-def default_end(start):
-    return start + timedelta(weeks=MEETING_COUNT - 1)
-
-
-def meetings_between(start, end):
-    first = start + timedelta(days=(MEETING_WEEKDAY - start.weekday()) % 7)
-    meetings = []
-    while first <= end:
-        meetings.append(first)
-        first += timedelta(weeks=1)
-    return meetings
+PRESENT = "present"
+ABSENT = "absent"
+NOT_JOINED = "not_joined"  # held before this member joined, so it doesn't count either way
 
 
 def clean_netid(value):
@@ -37,86 +22,122 @@ def parse_timestamp(value):
         return None
 
 
-def _column(header, *words):
-    for i, title in enumerate(header):
-        if any(word in str(title).lower() for word in words):
-            return i
-    raise ValueError(f"No column matching {words} in {header}")
+def _column(header, matches):
+    return next((i for i, title in enumerate(header) if matches(str(title).strip().lower())), None)
 
 
-def parse_check_ins(rows, meetings=None):
-    meetings = set(meeting_dates() if meetings is None else meetings)
-    parsed = {"check_ins": set(), "netids": set(), "rejected": []}
-    if not rows or not meetings:
+def has_code_question(rows):
+    return bool(rows) and _column(rows[0], lambda title: "code" in title.split()) is not None
+
+
+def parse_check_ins(rows, meetings, members):
+    """Sorts form responses into check-ins that count and ones that don't, with the reason.
+
+    "Email Address" is the column Google adds when a form collects verified emails. A typed NetID
+    is only used for rows without one (from before the form collected emails), so nobody can
+    check in as someone else.
+    """
+    parsed = {"check_ins": set(), "rejected": []}
+    if not rows or not rows[0] or not meetings:
         return parsed
 
-    first, last = min(meetings), max(meetings)
-    header, data = rows[0], rows[1:]
-    time_col = _column(header, "timestamp")
-    netid_col = _column(header, "netid")
+    header = rows[0]
+    time_col = _column(header, lambda title: "timestamp" in title)
+    email_col = _column(header, lambda title: title == "email address")
+    netid_col = _column(header, lambda title: "netid" in title)
+    code_col = _column(header, lambda title: "code" in title.split())
+    if time_col is None or (email_col is None and netid_col is None):
+        raise ValueError("The check-in sheet needs a Timestamp column and an Email Address or NetID column.")
 
-    for row in data:
+    by_date = {m["date"]: m for m in meetings}
+    first, last = min(by_date), max(by_date)
+    emails = {m["email"] for m in members}
+    email_by_netid = {clean_netid(email): email for email in emails}
+
+    for row in rows[1:]:
         row = list(row) + [""] * (len(header) - len(row))
-        netid = clean_netid(row[netid_col])
         submitted = parse_timestamp(row[time_col])
-
         if submitted is not None and not first <= submitted.date() <= last:
-            continue  
+            continue  # another semester
 
-        if not netid:
-            reason = "No NetID"
+        typed_email = clean_email(row[email_col]) if email_col is not None else ""
+        netid = clean_netid(row[netid_col]) if netid_col is not None else ""
+        email = typed_email or email_by_netid.get(netid, "")
+        meeting = by_date.get(submitted.date()) if submitted else None
+
+        if not email and not netid:
+            reason = "No email or NetID"
+        elif email not in emails:
+            reason = "Not on the member list"
         elif submitted is None:
             reason = "Unreadable timestamp"
-        elif submitted.date() not in meetings:
+        elif meeting is None:
             reason = "Not a meeting day"
-        elif not WINDOW_START <= submitted.time() <= WINDOW_END:
-            reason = "Outside 8–9 pm"
+        elif meeting["cancelled"]:
+            reason = "Meeting was cancelled"
+        elif not meeting["starts"] <= submitted <= meeting["ends"]:
+            reason = f"Outside {meeting['window']}"
+        elif (code_col is not None and meeting["code"]
+              and str(row[code_col]).strip().lower() != meeting["code"].lower()):
+            reason = "Wrong or missing code"
         else:
-            parsed["check_ins"].add((netid, submitted.date()))
-            parsed["netids"].add(netid)
+            parsed["check_ins"].add((email, submitted.date()))
             continue
 
-        if netid:
-            parsed["netids"].add(netid)
         parsed["rejected"].append({
-            "netid": netid or "N/A",
+            "who": email or netid or "N/A",
+            "email": email,
+            "date": submitted.date() if submitted else None,
             "timestamp": str(row[time_col]),
             "reason": reason,
         })
     return parsed
 
 
-def build_attendance(parsed, meetings=None, today=None):
-    today = today or date.today()
-    held = [m for m in (meeting_dates() if meetings is None else meetings) if m <= today]
-    check_ins = parsed["check_ins"]
+def member_attendance(member, parsed, held):
+    """One person's record: a mark for each meeting held, and the totals."""
+    reasons = {r["date"]: r["reason"] for r in parsed["rejected"] if r["email"] == member["email"]}
+    marks = []
+    for meeting in held:
+        reason = None
+        if (member["joined"] and meeting["date"] < member["joined"]):
+            status = NOT_JOINED
+        elif (member["email"], meeting["date"]) in parsed["check_ins"]:
+            status = PRESENT
+        else:
+            status = ABSENT
+            reason = reasons.get(meeting["date"])
+        marks.append({"meeting": meeting, "status": status, "reason": reason})
 
-    members = []
-    for netid in sorted(parsed["netids"]):
-        present = [(netid, m) in check_ins for m in held]  
-        attended = sum(present)
-        members.append({
-            "netid": netid,
-            "attended": attended,
-            "absences": len(held) - attended,
-            "total": len(held),
-            "rate": attended / len(held) if held else 0,
-            "present": present,
-        })
+    attended = sum(mark["status"] == PRESENT for mark in marks)
+    total = sum(mark["status"] != NOT_JOINED for mark in marks)
+    return {
+        "member": member,
+        "marks": marks,
+        "attended": attended,
+        "absences": total - attended,
+        "total": total,
+        "rate": attended / total if total else None,
+        "rejected": [r for r in parsed["rejected"] if r["email"] == member["email"]],
+    }
 
-    by_meeting = []
-    for m in held:
-        here = sorted(netid for netid, day in check_ins if day == m)
-        by_meeting.append({"date": m, "count": len(here), "netids": here})
 
+def build_attendance(parsed, members, meetings, now):
+    """Everyone's record, for the board."""
+    held = held_meetings(meetings, now)
+    names = {m["email"]: m["name"] for m in members}
     return {
         "meetings": held,
-        "members": members,
-        "by_meeting": by_meeting,
+        "members": [member_attendance(m, parsed, held) for m in members],
+        "by_meeting": [
+            {"meeting": m, "names": sorted(names[email] for email, day in parsed["check_ins"] if day == m["date"])}
+            for m in held
+        ],
         "rejected": parsed["rejected"],
     }
 
 
-def below_threshold(members, threshold_pct):
+def below_threshold(records, threshold_pct):
+    """Members under a rate, lowest first. Someone with no meetings yet has no rate, so they're left out."""
     limit = threshold_pct / 100
-    return sorted((m for m in members if m["rate"] < limit), key=lambda m: m["rate"])
+    return sorted((r for r in records if r["rate"] is not None and r["rate"] < limit), key=lambda r: r["rate"])

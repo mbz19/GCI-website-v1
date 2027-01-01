@@ -3,19 +3,9 @@
 # app/sheets.py does the writing.
 
 from app.portfolio import to_number, to_limit, yahoo_ticker
+from app.sectors import SECTORS
 
 FIRST_ROW = 10  # holdings start on row 10 of the sheet
-
-# the sector tabs in GCI Positions (Live)
-SECTORS = {
-    "HC": "Healthcare",
-    "E&R": "Economics and Risk",
-    "IND": "Industrials",
-    "TMT": "Technology, Media, and Telecom",
-    "PNR": "Power & Natural Resources",
-    "C&R": "Consumer & Retail",
-    "FIG": "Financial Institutions Group",
-}
 
 
 def read_form(form):

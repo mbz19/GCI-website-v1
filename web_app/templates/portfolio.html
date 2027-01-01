@@ -1,0 +1,37 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import portfolio_figures, holdings_table, tone with context %}
+{% block title %}Portfolio{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <h1>Portfolio</h1>
+  <a class="btn btn-primary" href="{{ url_for('portfolio_routes.holdings_list') }}">See all holdings</a>
+</div>
+{% if summary %}
+{{ portfolio_figures(summary) }}
+<p class="quiet">{{ summary.count }} holdings: {{ summary.winners }} up and {{ summary.losers }} down. Prices can lag by up to 20 minutes.</p>
+
+{% if user.sector %}
+<section class="aside-block my-4">
+  <h2>Your sector: {{ sectors.get(user.sector, user.sector) }}</h2>
+  {% if my_sector %}
+  <dl class="figures mb-3">
+    <div><dt>Holdings</dt><dd>{{ my_sector.count }}</dd></div>
+    <div><dt>Value</dt><dd>{{ my_sector.value | usd }}</dd></div>
+    <div><dt>Return</dt><dd class="{{ tone(my_sector.gain) }}">{{ my_sector.return_pct | pct }}</dd></div>
+    <div><dt>Share of portfolio</dt><dd>{{ my_sector.weight | pct }}</dd></div>
+  </dl>
+  <a href="{{ url_for('portfolio_routes.holdings_list', sector='mine') }}">See your sector's holdings</a>
+  {% else %}
+  <p class="mb-0">No holdings are marked with this sector in the sheet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-6"><h2>Top gainers</h2>{{ holdings_table(top_gainers, user.sector) }}</div>
+  <div class="col-lg-6"><h2>Biggest losers</h2>{{ holdings_table(top_losers, user.sector) }}</div>
+</div>
+{% if user.sector %}<p class="quiet">Your sector's holdings are highlighted.</p>{% endif %}
+{% endif %}
+{% endblock %}

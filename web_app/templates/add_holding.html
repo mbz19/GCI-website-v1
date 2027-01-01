@@ -1,14 +1,15 @@
 {% extends "bootstrap_5_layout.html" %}
-{% block title %}Add a holding | GCI{% endblock %}
+{% block title %}Add a holding{% endblock %}
 
 {% block content %}
-<h1 class="h3">Add a holding</h1>
-<p class="text-muted">
+<h1>Add a holding</h1>
+<p class="quiet">
   Adds a row to the holdings sheet, in A–Z order with the other stocks.
   Price, value, gain and P/E fill in from Google Finance.
 </p>
 
-<form method="post" class="row g-3" style="max-width: 48rem">
+<form method="post" class="row g-3 form-narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="col-md-6">
     <label for="symbol" class="form-label">Symbol</label>
     <input id="symbol" name="symbol" class="form-control" required placeholder="NASDAQ:NVDA"
@@ -16,7 +17,7 @@
     <div class="form-text">Exchange and ticker, the way Google Finance writes them.</div>
   </div>
   <div class="col-md-6">
-    <label for="name" class="form-label">Company name <span class="text-muted">(optional)</span></label>
+    <label for="name" class="form-label">Company name <span class="quiet">(optional)</span></label>
     <input id="name" name="name" class="form-control" placeholder="Leave blank to use Google Finance's name"
            value="{{ form.get('name', '') }}">
   </div>
@@ -33,13 +34,13 @@
   </div>
 
   <div class="col-md-6">
-    <label for="sell_below" class="form-label">Sell if below: down (%) <span class="text-muted">(optional)</span></label>
+    <label for="sell_below" class="form-label">Sell if below: down (%) <span class="quiet">(optional)</span></label>
     <input id="sell_below" name="sell_below" type="number" step="any" min="0" class="form-control"
            placeholder="No alert" value="{{ form.get('sell_below', '') }}">
-    <div class="form-text">20 shows an alert on the dashboard once it's down 20% from cost.</div>
+    <div class="form-text">20 shows an alert to the board once it's down 20% from cost.</div>
   </div>
   <div class="col-md-6">
-    <label for="sell_above" class="form-label">Sell if above: up (%) <span class="text-muted">(optional)</span></label>
+    <label for="sell_above" class="form-label">Sell if above: up (%) <span class="quiet">(optional)</span></label>
     <input id="sell_above" name="sell_above" type="number" step="any" min="0" class="form-control"
            placeholder="No alert" value="{{ form.get('sell_above', '') }}">
     <div class="form-text">50 shows an alert once it's up 50% from cost.</div>

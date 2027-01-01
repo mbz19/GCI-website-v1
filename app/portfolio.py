@@ -2,6 +2,8 @@
 
 import math
 
+from app.sectors import clean_sector
+
 SORT_KEYS = {
     "name": "name",
     "symbol": "ticker",  
@@ -89,7 +91,7 @@ def parse_holding(row):
         "pe": to_number(pe),
         "sell_below": to_limit(sell_below),  # column M: 20 means "sell if it falls 20% below cost"
         "sell_above": to_limit(sell_above),  # column N: 50 means "sell if it rises 50% above cost"
-        "sector": str(sector).strip() or None,  # column O: HC, TMT, ... (blank sorts last)
+        "sector": clean_sector(sector),  # column O: HC, TMT, ... (blank sorts last)
         "weight": None,  # set in build_portfolio
     }
 
@@ -126,3 +128,19 @@ def sort_holdings(holdings, sort_by="value", descending=True):
 def big_movers(holdings, threshold_pct):
     limit = threshold_pct / 100
     return [h for h in holdings if h["weekly_pct"] is not None and abs(h["weekly_pct"]) >= limit]
+
+
+def sector_summary(holdings, sector):
+    """Totals for one sector's holdings, for the "your sector" card. None if it holds nothing."""
+    mine = [h for h in holdings if sector and h["sector"] == sector]
+    if not mine:
+        return None
+    cost = sum(h["cost"] for h in mine)
+    value = sum(h["market_value"] for h in mine)
+    return {
+        "count": len(mine),
+        "value": value,
+        "gain": value - cost,
+        "return_pct": (value - cost) / cost if cost else None,
+        "weight": sum(h["weight"] or 0 for h in mine),
+    }

@@ -1,73 +1,65 @@
 # web_app/routes/home_routes.py
 
-from datetime import date
+from flask import Blueprint, g, render_template
 
-from flask import Blueprint, render_template, flash, request, redirect, url_for, Response
+from app.attendance import member_attendance
+from app.clock import now
+from app.meetings import held_meetings, next_meeting
+from app.members import find_member
+from app.portfolio import sector_summary
+from app.posts import ANNOUNCEMENT, UPDATE
+from web_app.data import load_check_ins, load_meetings, load_portfolio, load_posts
 
-from app.sheets import get_holdings_rows
-from app.portfolio import build_portfolio, sort_holdings, to_number
-from app.suggestions import (
-    sell_suggestions, sell_alerts, suggestions_csv, DEFAULT_LOSS_PCT, DEFAULT_GAIN_PCT,
-)
-
-home_routes = Blueprint("home_routes", __name__)
-
-
-def read_number(name, default):
-    """Missing from the URL -> default. Left blank or not a number -> None (rule off)."""
-    text = request.args.get(name)
-    if text is None:
-        return default
-    number = to_number(text)
-    return number if number is not None and number >= 0 else None
+home_routes = Blueprint("home_routes", __name__, url_prefix="/members")
 
 
-def read_settings():
-    return {
-        "loss": read_number("loss", DEFAULT_LOSS_PCT),
-        "gain": read_number("gain", DEFAULT_GAIN_PCT),
-        "cash": read_number("cash", None),
-    }
+def semester_track(meetings, attendance, following, current):
+    """This semester's GBMs in order, each with a status for the strip at the top of the home page."""
+    def semester(day):
+        return day.year, day.month >= 7
+
+    marks = {mark["meeting"]["id"]: mark["status"] for mark in attendance["marks"]} if attendance else {}
+    shown = semester(following["date"] if following else current.date())
+    track = []
+    for meeting in meetings:
+        if semester(meeting["date"]) != shown:
+            continue
+        if meeting["cancelled"]:
+            status = "cancelled"
+        elif meeting is following:
+            status = "next"
+        elif meeting["ends"] > current:
+            status = "upcoming"
+        else:
+            status = marks.get(meeting["id"], "held")
+        track.append({"meeting": meeting, "status": status})
+    return track
 
 
-@home_routes.route("/")
-@home_routes.route("/dashboard")
-def dashboard():
-    try:
-        holdings, summary = build_portfolio(get_holdings_rows())
-    except Exception as err:
-        flash(f"Couldn't load holdings: {err}", "danger")
-        holdings, summary = build_portfolio([])
+@home_routes.route("")
+def home():
+    """What a member sees first: the next GBM, club news, their attendance and the portfolio."""
+    current = now()
+    meetings = load_meetings()
+    holdings, summary = load_portfolio()
+    announcements = load_posts(ANNOUNCEMENT)
+    updates = load_posts(UPDATE) if announcements is not None else None  # same sheet, so one warning is enough
 
-    settings = read_settings()
-    sales, sell_summary = sell_suggestions(holdings, settings["loss"], settings["gain"], settings["cash"])
+    member = find_member(g.members, g.user["email"])
+    parsed = load_check_ins(meetings) if member else None
+    attendance = member_attendance(member, parsed, held_meetings(meetings, current)) if parsed else None
 
-    by_gain = sort_holdings(holdings, "gain", descending=True)
+    following = next_meeting(meetings or [], current)
     return render_template(
         "home.html",
+        meetings=meetings,
+        next_gbm=following,
+        in_progress=bool(following and following["starts"] <= current),
+        track=semester_track(meetings or [], attendance, following, current),
+        announcements=announcements,
+        updates=updates,
+        attendance=attendance,
+        on_list=member is not None,
         summary=summary,
-        alerts=sell_alerts(holdings),
-        top_gainers=[h for h in by_gain if h["gain"] > 0][:5],
-        top_losers=[h for h in reversed(by_gain) if h["gain"] < 0][:5],
-        settings=settings,
-        sales=sales,
-        sell_summary=sell_summary,
-    )
-
-
-@home_routes.route("/dashboard/sell-list.csv")
-def sell_list_csv():
-    try:
-        holdings, _ = build_portfolio(get_holdings_rows())
-    except Exception as err:
-        flash(f"Couldn't load holdings: {err}", "danger")
-        return redirect(url_for("home_routes.dashboard", **request.args))
-
-    settings = read_settings()
-    sales, _ = sell_suggestions(holdings, settings["loss"], settings["gain"], settings["cash"])
-    filename = f"gci-sell-list-{date.today().isoformat()}.csv"
-    return Response(
-        suggestions_csv(sales),
-        mimetype="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
+        my_sector=sector_summary(holdings or [], g.user["sector"]),
     )

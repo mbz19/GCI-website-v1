@@ -1,0 +1,57 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro tone(number) %}{{ 'gain' if (number or 0) >= 0 else 'loss' }}{% endmacro %}
+
+{% macro portfolio_figures(summary) %}
+<dl class="figures my-3">
+  <div><dt>Current value</dt><dd>{{ summary.total_value | usd }}</dd></div>
+  <div><dt>Cost</dt><dd>{{ summary.total_cost | usd }}</dd></div>
+  <div><dt>Gain or loss</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_gain | usd }}</dd></div>
+  <div><dt>Return</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_return | pct }}</dd></div>
+</dl>
+{% endmacro %}
+
+{% macro holdings_table(rows, sector=None) %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Ticker</th><th class="d-none d-sm-table-cell">Company</th><th class="text-end">Value</th><th class="text-end">Gain/Loss</th><th class="text-end">Return</th></tr>
+    </thead>
+    <tbody>
+    {% for h in rows %}
+      <tr class="{{ 'mine' if sector and h.sector == sector }}">
+        <td><a href="{{ h.yahoo_url }}" target="_blank" rel="noopener">{{ h.ticker }}</a></td>
+        <td class="d-none d-sm-table-cell">{{ h.name }}</td>
+        <td class="text-end">{{ h.market_value | usd }}</td>
+        <td class="text-end {{ tone(h.gain) }}">{{ h.gain | usd }}</td>
+        <td class="text-end {{ tone(h.gain) }}">{{ h.return_pct | pct }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="quiet">Nothing to show.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro sell_alerts(alerts) %}
+<div class="alert alert-warning my-3" id="sell-alerts">
+  <strong>{{ alerts | length }} {{ 'holding is' if alerts | length == 1 else 'holdings are' }} past a sell limit</strong>
+  <ul class="mb-0 mt-1">
+  {% for a in alerts %}
+    <li>
+      <a href="{{ a.yahoo_url }}" target="_blank" rel="noopener">{{ a.ticker }}</a> ({{ a.name }})
+      is at <span class="{{ tone(a.return_pct) }}">{{ a.return_pct | pct }}</span>. Limit: {{ a.rule | lower }} {{ a.limit | pct }}
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endmacro %}
+
+{% macro byline(post) %}
+<div class="quiet small">
+  {% if post.pinned and post.kind == 'announcement' %}<span class="tag tag-pinned me-1">Pinned</span>{% endif %}
+  {% if post.sector %}<span class="tag me-1" title="{{ sectors.get(post.sector, '') }}">{{ post.sector }}</span>{% endif %}
+  {{ post.author }}{% if post.created %}, {{ post.created | long_date }}{% endif %}{% if post.edited %} (edited){% endif %}
+</div>
+{% endmacro %}

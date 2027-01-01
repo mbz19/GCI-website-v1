@@ -1,0 +1,42 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set heading = 'Edit ' ~ member.name if member else 'Add a member' %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="row g-3 form-narrow">
+  {{ csrf() }}
+  <div class="col-sm-6">
+    <label for="name" class="form-label">Name</label>
+    <input id="name" name="name" class="form-control" required maxlength="100" value="{{ form.get('name', '') }}">
+  </div>
+  <div class="col-sm-6">
+    <label for="email" class="form-label">Georgetown email</label>
+    <input id="email" name="email" type="email" class="form-control" required value="{{ form.get('email', '') }}" {{ 'disabled' if member }}>
+    <div class="form-text">{{ 'To change the email, remove this person and add them again.' if member else 'The one they sign in to Google with.' }}</div>
+  </div>
+  <div class="col-sm-6">
+    <label for="role" class="form-label">Role</label>
+    <select id="role" name="role" class="form-select">
+      {% for key, label in roles.items() %}<option value="{{ key }}" {{ 'selected' if form.get('role') == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6">
+    <label for="sector" class="form-label">Sector</label>
+    <select id="sector" name="sector" class="form-select" required>
+      <option value="">Pick a sector</option>
+      {% for code, label in sectors.items() %}<option value="{{ code }}" {{ 'selected' if form.get('sector') == code }}>{{ code }}: {{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6">
+    <label for="joined" class="form-label">Joined</label>
+    <input id="joined" name="joined" type="date" class="form-control" value="{{ form.get('joined') or '' }}">
+    <div class="form-text">Meetings before this date don't count as absences.</div>
+  </div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary">{{ 'Save changes' if member else 'Add member' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin_routes.member_list') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

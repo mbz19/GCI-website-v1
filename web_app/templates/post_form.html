@@ -1,0 +1,27 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set thing = 'announcement' if section == 'announcements' else 'market update' %}
+{% set heading = ('Edit ' if post else 'Write ') ~ ('an ' if section == 'announcements' else 'a ') ~ thing %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="form-narrow">
+  {{ csrf() }}
+  <label for="title" class="form-label">Title</label>
+  <input id="title" name="title" class="form-control mb-3" required maxlength="150" value="{{ form.get('title', '') }}">
+  <label for="body" class="form-label">Body</label>
+  <textarea id="body" name="body" class="form-control" rows="10" required maxlength="10000">{{ form.get('body', '') }}</textarea>
+  <div class="form-text mb-3">Paste a full web address and it becomes a link. It goes live for all members as soon as you {{ 'save' if post else 'post' }}.</div>
+  {% if kind == 'announcement' %}
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="pinned" name="pinned" value="yes" {{ 'checked' if form.get('pinned') }}>
+    <label class="form-check-label" for="pinned">Pin to the top</label>
+  </div>
+  {% endif %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary">{{ 'Save changes' if post else 'Post' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('post_routes.post_list', section=section) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
