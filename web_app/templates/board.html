@@ -1,0 +1,37 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Board members{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <h1>Board members</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin_routes.edit_board_member') }}">Add a board member</a>
+</div>
+<p class="quiet">Everyone here can open Admin, including this page. Changes take effect right away.</p>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Name</th><th class="d-none d-sm-table-cell">On the member list</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for p in people %}
+      <tr>
+        <td>{{ p.name or p.email }}{% if p.name %}<div class="quiet small">{{ p.email }}</div>{% endif %}</td>
+        <td class="d-none d-sm-table-cell">{{ 'Yes' if p.on_list else 'No, so attendance isn\'t tracked' }}</td>
+        <td class="text-end text-nowrap">
+          {% if p.fixed %}<span class="quiet me-2">Set on the server</span>{% endif %}
+          {% if p.email == user.email %}<span class="quiet me-2">You</span>{% endif %}
+          {% if p.on_list or not p.fixed %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_routes.edit_board_member', email=p.email) }}">Edit</a>
+          {% endif %}
+          {% if not p.fixed and p.email != user.email %}
+          <form class="d-inline" method="post" action="{{ url_for('admin_routes.remove_board_member', email=p.email) }}"
+                onsubmit="return confirm('Remove this person from the board?')">
+            {{ csrf() }}<button class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

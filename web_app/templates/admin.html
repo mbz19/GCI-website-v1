@@ -14,7 +14,8 @@
       <li><a href="{{ url_for('post_routes.new_post', section='announcements') }}">Write an announcement</a><div class="quiet small">Shows on every member's home page.</div></li>
       <li><a href="{{ url_for('meeting_routes.meeting_list') }}">Manage GBM dates</a><div class="quiet small">{% if next_gbm %}Next: {{ next_gbm.topic }}, {{ next_gbm.date | long_date }}{% else %}No upcoming meetings.{% endif %}</div></li>
       <li><a href="{{ url_for('admin_routes.attendance') }}">See all attendance</a><div class="quiet small">Everyone's record, with a below-threshold filter.</div></li>
-      <li><a href="{{ url_for('admin_routes.member_list') }}">Manage the member list</a><div class="quiet small">{{ member_count }} {{ 'person' if member_count == 1 else 'people' }} can sign in.</div></li>
+      <li><a href="{{ url_for('admin_routes.member_list') }}">Manage the member list</a><div class="quiet small">{{ member_count }} {{ 'person' if member_count == 1 else 'people' }} on the list.</div></li>
+      <li><a href="{{ url_for('admin_routes.board_list') }}">Manage board members</a><div class="quiet small">Add, edit or remove who can open Admin.</div></li>
     </ul>
   </div>
   <div class="col-md-6">
@@ -22,6 +23,7 @@
     <ul class="list-unstyled d-grid gap-3">
       <li><a href="{{ url_for('admin_routes.dashboard') }}">Review sell suggestions</a><div class="quiet small">Try limits, raise cash and download the list.</div></li>
       <li><a href="{{ url_for('admin_routes.new_holding') }}">Add a holding</a><div class="quiet small">With its sell limits and sector.</div></li>
+      <li><a href="{{ url_for('admin_routes.holdings_sheet') }}">Switch the holdings sheet</a><div class="quiet small">Point the portfolio at a different Google Sheet.</div></li>
       {% if links.holdings %}<li><a href="{{ links.holdings }}" target="_blank" rel="noopener">Open the holdings sheet</a><div class="quiet small">Change or remove a holding. Changes show here within a minute.</div></li>{% endif %}
       {% if links.attendance %}<li><a href="{{ links.attendance }}" target="_blank" rel="noopener">Open the check-in responses</a><div class="quiet small">Remove a mistaken check-in.</div></li>{% endif %}
     </ul>

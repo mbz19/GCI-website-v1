@@ -20,6 +20,8 @@ Data lives in Google Sheets. There is no database.
 | GBM dates | View | View | Add, change, cancel |
 | Portfolio | View all holdings | View all holdings | Also sell alerts, sell suggestions, add a holding |
 | Member list | No | No | Add, edit, remove |
+| Board members | No | No | Add, edit, remove |
+| Holdings sheet | No | No | Switch to another Google Sheet |
 
 The rules for posts are in `app/posts.py`. Every other board-only page has `@board_required`. Every page outside `public_routes.py` needs a sign-in, including pages added later, and a test checks this.
 
@@ -49,6 +51,7 @@ Open http://127.0.0.1:5050, click **Member login** and pick a role. Nothing is s
 │   ├── portfolio.py          # gain/loss, return, weights, sorting
 │   ├── suggestions.py        # sell alerts and sell suggestions
 │   ├── new_holding.py        # the add-a-holding form and its sheet row
+│   ├── settings.py           # board members and the choice of holdings sheet
 │   ├── sheets.py             # the only file that calls Google Sheets
 │   ├── tables.py             # reads and changes rows, with a one-minute cache
 │   └── setup_portal.py       # creates the portal sheet's tabs
@@ -106,7 +109,8 @@ CHECK_IN_FORM_URL=https://forms.gle/your-form
 The IDs are in each sheet's address: `https://docs.google.com/spreadsheets/d/`**`SHEET_ID`**`/edit#gid=`**`GID`**
 
 - `SECRET_KEY` signs the login cookie. Anyone who knows it can sign in as anyone. Make one with `python -c "import secrets; print(secrets.token_hex(32))"`.
-- `BOARD_EMAILS` (comma-separated) always have board access. This lets the first board member in while the member list is empty.
+- `BOARD_EMAILS` (comma-separated) always have board access, and can't be removed in the portal. Use it for the first board member, then add the rest under **Admin → Board members**.
+- `HOLDINGS_SHEET_ID` and `HOLDINGS_GID` are the starting holdings sheet. The board can switch to another one under **Admin → Holdings sheet**.
 - Optional: `CONTACT_EMAIL` (shown to people who aren't on the list, `coo@georgetowninvest.com` by default), `ALLOWED_EMAIL_DOMAINS` (`georgetown.edu` by default) and `OLD_SITE_URL` (see "Moving the domain").
 
 `ADMIN_KEY` and `GOOGLE_SHEETS_API_KEY` from the earlier version are no longer used. Delete the old API key in the Cloud Console.
@@ -117,7 +121,7 @@ The IDs are in each sheet's address: `https://docs.google.com/spreadsheets/d/`**
 python -m app.setup_portal
 ```
 
-This adds the Members, GBMs and Posts tabs, with the eight tentative Spring 2027 dates. It's safe to run again.
+This adds the Members, GBMs, Posts, Board and Settings tabs, with the eight tentative Spring 2027 dates. It's safe to run again.
 
 ```bash
 python -m app.sheets
@@ -167,6 +171,12 @@ Only dates on the GBM list count. To include Fall 2026, add those dates on the G
 - **Add a holding** inserts a row in A–Z order with the same formulas as the others. To change or remove one, edit the sheet.
 
 Edits made directly in any sheet show up within a minute.
+
+To switch sheets, share the new one with the service account as an **Editor**, then paste the address of its holdings tab into **Admin → Holdings sheet**. The app shows what it finds before anything changes. The new sheet needs the same layout.
+
+## Board members
+
+**Admin → Board members** shows everyone who can open Admin. Someone can be there because they were added on that page, have the Board role on the member list, or are in `BOARD_EMAILS`. Removing them keeps them on the member list as a regular member. Someone added only on that page has no attendance record, so add them to the member list too if theirs should count.
 
 ## Testing
 

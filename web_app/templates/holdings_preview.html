@@ -1,0 +1,22 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf, portfolio_figures, holdings_table with context %}
+{% block title %}Check the new holdings sheet{% endblock %}
+
+{% block content %}
+<h1>Check the new holdings sheet</h1>
+<p>This is what the app reads from the "{{ tab_name }}" tab of <a href="{{ url }}" target="_blank" rel="noopener">the new sheet</a>. Nothing has changed yet.</p>
+{% if holdings %}
+<p><strong>{{ summary.count }} {{ 'holding' if summary.count == 1 else 'holdings' }}</strong></p>
+{{ portfolio_figures(summary) }}
+{{ holdings_table(holdings[:5]) }}
+{% if holdings | length > 5 %}<p class="quiet">Showing the first 5.</p>{% endif %}
+{% else %}
+<div class="alert alert-warning">The app found no holdings in this tab. Holdings start on row 10, with the company name in column B. If you switch, the portfolio will be empty.</div>
+{% endif %}
+<form method="post" action="{{ url_for('admin_routes.change_holdings_sheet') }}" class="d-flex gap-2">
+  {{ csrf() }}
+  <input type="hidden" name="url" value="{{ url }}">
+  <button class="btn btn-primary" name="confirm" value="yes">Use this sheet</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin_routes.holdings_sheet') }}">Keep the current sheet</a>
+</form>
+{% endblock %}

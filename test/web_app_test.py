@@ -388,3 +388,121 @@ def test_demo_runs():
     from demo import create_demo
     client = create_demo().test_client()
     assert "Demo sign-in" in page(client, "/login")
+
+
+# --- board members and the holdings sheet ---
+
+NEW_SHEET = ("1AbCdEfGhIjKlMnOpQrStUvWxYz", "12")
+NEW_URL = f"https://docs.google.com/spreadsheets/d/{NEW_SHEET[0]}/edit#gid={NEW_SHEET[1]}"
+
+
+def post_page(client, url, form):
+    return client.post(url, data=form, follow_redirects=True).get_data(as_text=True)
+
+
+NEW = {"email": " New@Georgetown.edu ", "name": "Nia New"}
+
+
+def test_add_edit_and_remove_a_board_member(sign_in, data):
+    board, new = sign_in(BOARD), sign_in("new@georgetown.edu")
+    assert "Saved Nia New" in post_page(board, "/admin/board/new", NEW)
+    assert "Nia New" in page(new, "/admin")
+    assert data.board.rows()[0]["Added by"] == BOARD
+    assert "already on the board" in post_page(board, "/admin/board/new", NEW)
+
+    changed = {"email": "newer@georgetown.edu", "name": "Nia Newer"}
+    assert "Nia Newer" in post_page(board, "/admin/board/new@georgetown.edu/edit", changed)
+    assert new.get("/admin").status_code == 403  # the old email stops working
+    newer = sign_in("newer@georgetown.edu")
+    page(newer, "/admin")
+    post_page(board, "/admin/board/newer@georgetown.edu/remove", {})
+    assert newer.get("/admin").status_code == 403
+
+
+def test_removing_board_access_keeps_a_member_on_the_list(sign_in, data):
+    data.members.update(MEMBER, {"Role": "Board"})
+    post_page(sign_in(MEMBER), f"/admin/board/{BOARD}/remove", {})
+    assert sign_in(BOARD).get("/admin").status_code == 403
+    page(sign_in(BOARD), "/members")
+
+
+@pytest.mark.parametrize("change", [
+    {"email": "new@gmail.com"}, {"email": ""}, {"email": "@georgetown.edu"}, {"email": "a b@georgetown.edu"}, {"name": " "},
+])
+def test_board_form_errors(sign_in, data, change):
+    assert "alert-danger" in post_page(sign_in(BOARD), "/admin/board/new", {**NEW, **change})
+    assert data.board.rows() == []
+
+
+def test_board_access_that_cannot_be_removed_here(app, sign_in):
+    app.config["BOARD_EMAILS"] = {"fixed@georgetown.edu"}
+    board = sign_in(BOARD)
+    assert "Set on the server" in page(board, "/admin/board")
+    assert "BOARD_EMAILS" in post_page(board, "/admin/board/fixed@georgetown.edu/remove", {})
+    post_page(board, f"/admin/board/{BOARD}/remove", {})  # yourself
+    page(board, "/admin")
+    page(sign_in("fixed@georgetown.edu"), "/admin")
+
+
+def test_added_board_members_cannot_change_their_own_email(sign_in, data):
+    post_page(sign_in(BOARD), "/admin/board/new", NEW)
+    new = sign_in("new@georgetown.edu")
+    html = post_page(new, "/admin/board/new@georgetown.edu/edit", {"email": "typo@georgetown.edu", "name": "Nia"})
+    assert "lose access" in html
+    page(new, "/admin")
+
+
+def test_board_members_on_the_member_list_are_edited_there(sign_in):
+    response = sign_in(BOARD).get(f"/admin/board/{BOARD}/edit")
+    assert response.headers["Location"].endswith(f"/admin/members/{BOARD}/edit")
+
+
+def test_removing_a_member_also_ends_added_board_access(sign_in):
+    board = sign_in(BOARD)
+    post_page(board, "/admin/board/new", {"email": MEMBER, "name": "Mia"})
+    page(sign_in(MEMBER), "/admin")
+    post_page(board, f"/admin/members/{MEMBER}/remove", {})
+    assert sign_in(MEMBER).get("/admin").status_code == 403
+
+
+def test_nobody_gets_in_if_board_emails_cannot_be_read(sign_in, data, monkeypatch):
+    def fail():
+        raise RuntimeError("quota")
+
+    monkeypatch.setattr(data.board, "rows", fail)
+    assert sign_in(BOARD).get("/admin").status_code == 503
+
+
+def test_switching_the_holdings_sheet(sign_in, data, stocks):
+    data.other_sheets[NEW_SHEET] = [["New Co", "NYSE:NEWCO", 1, 10, "", 20]]
+    board, member = sign_in(BOARD), sign_in(MEMBER)
+    preview = post_page(board, "/admin/holdings-sheet", {"url": NEW_URL})
+    assert "NEWCO" in preview and "Nothing has changed yet" in preview
+    assert "NEWCO" not in page(member, "/members/holdings")
+
+    assert "new sheet" in post_page(board, "/admin/holdings-sheet", {"url": NEW_URL, "confirm": "yes"})
+    assert "NEWCO" in page(member, "/members/holdings")
+    assert BOARD in page(board, "/admin/holdings-sheet")
+    post_page(board, "/admin/holdings-sheet", {"url": NEW_URL, "confirm": "yes"})
+    assert len(data.settings.rows()) == 1  # changed in place, not added twice
+
+    post_page(board, "/admin/holdings-sheet/reset", {})
+    assert "NEWCO" not in page(member, "/members/holdings")
+
+
+def test_a_sheet_the_app_cannot_open_is_not_saved(sign_in, data):
+    html = post_page(sign_in(BOARD), "/admin/holdings-sheet", {"url": NEW_URL, "confirm": "yes"})
+    assert "can&#39;t open that sheet" in html
+    assert data.settings.rows() == []
+
+
+def test_an_empty_sheet_gets_a_warning(sign_in, data):
+    data.other_sheets[NEW_SHEET] = []
+    assert "found no holdings" in post_page(sign_in(BOARD), "/admin/holdings-sheet", {"url": NEW_URL})
+
+
+def test_a_damaged_sheet_setting_is_shown_not_ignored(sign_in, data):
+    data.settings.add({"Setting": "Holdings sheet", "Value": "oops"})
+    board = sign_in(BOARD)
+    assert "setting can't be read" in page(board, "/admin/holdings-sheet")
+    assert "Couldn&#39;t load holdings" in page(board, "/members/holdings")
