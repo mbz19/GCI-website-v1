@@ -1,0 +1,13 @@
+{% extends "public/layout.html" %}
+{% block title %}Advanced Training{% endblock %}
+
+{% block content %}
+<div class="wrap advanced">
+  <img class="banner" src="{{ site.PHOTOS.advanced }}?format=2500w" alt="Advanced Training">
+  <h1>Program <span>details:</span></h1>
+  <p>Advanced Training goes deeper into each topic, and it is <strong>required for junior analysts</strong>. Sessions are once a week, for 10 weeks.</p>
+  <hr>
+  <h1>Topics <span>covered:</span></h1>
+  <ul class="topics">{% for topic in site.ADVANCED_TOPICS %}<li><img src="{{ site.PHOTOS.arrow }}?format=300w" alt="">{{ topic }}</li>{% endfor %}</ul>
+</div>
+{% endblock %}

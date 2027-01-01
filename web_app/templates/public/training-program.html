@@ -1,0 +1,31 @@
+{% extends "public/layout.html" %}
+{% block title %}Training Program{% endblock %}
+
+{% block content %}
+<div class="wrap training">
+  <h1 class="center">The GCI Training Program</h1>
+  <h3 class="center tagline"><strong>Invest in yourself | Invest in opportunity</strong></h3>
+  <a class="button" href="{{ site.TRAINING_FORM }}" target="_blank" rel="noopener">{{ site.TRAINING_BUTTON }}</a>
+  <h1>No experience? <span>No problem.</span></h1>
+  <p>You don't need a finance background to join GCI. We built our own program, one semester long, so that anyone can start: <strong>finish it and you can be offered a junior analyst position.</strong></p>
+  <p><em>If you already know how to value a company and pitch a stock, you can skip the training program and apply to start as a junior analyst right <a href="{{ url_for('public_routes.show', page='analysts') }}">here.</a></em></p>
+  <div class="grid facts">{% for fact in site.TRAINING_FACTS %}<div class="six box{{ ' pale' if loop.index in (1, 4) }}"><p class="big">{{ fact }}</p></div>{% endfor %}</div>
+  <hr>
+  <h1>Program <span>details:</span></h1>
+  <div class="grid">
+    <div class="six">
+      <p>Trainees meet <strong>twice a week and get practice problems, materials and people to ask for help</strong>, so everyone can learn as much as they want to about investing. You'll be ready for GCI and for finance interviews, and you'll know how to invest your own money.</p>
+      <p>The <strong>training program is held in person.</strong></p>
+    </div>
+    <img class="six" src="{{ site.PHOTOS.training }}?format=1500w" alt="Trainees with laptops at a session on capital markets">
+  </div>
+  <hr class="loose">
+  <h1>What you'll <span>learn:</span></h1>
+  <ul class="topics uneven">
+    {% for topic in site.TRAINING_TOPICS %}<li><img src="{{ site.PHOTOS.tick }}?format=300w" alt="">{{ topic }}</li>{% endfor %}
+  </ul>
+  <h3 class="footnote">*Examples of previous equity reports include {% for name, url in site.SAMPLE_REPORTS %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{{ [', ', ' and ', ''][loop.index0] }}{% endfor %}</h3>
+  <hr>
+  <h1>Sign up above to join the <span>training program.</span></h1>
+</div>
+{% endblock %}

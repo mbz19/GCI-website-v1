@@ -1,0 +1,27 @@
+{% extends "public/layout.html" %}
+{% block title %}Analysts{% endblock %}
+
+{% block content %}
+<div class="wrap analysts">
+  <h1 class="center">Analysts</h1>
+  <h3 class="center tagline"><strong>Invest in yourself | Invest in opportunity</strong></h3>
+  <div class="gallery">
+    <img id="photo" src="{{ site.ANALYST_PHOTOS[0] }}?format=1500w" alt="GCI analysts at a club event">
+    <div class="thumbs">{% for photo in site.ANALYST_PHOTOS %}<button type="button" data-photo="{{ photo }}?format=1500w"{% if loop.first %} aria-current="true"{% endif %} aria-label="Photo {{ loop.index }}"><img src="{{ photo }}?format=300w" alt=""></button>{% endfor %}</div>
+  </div>
+  <h2><a href="{{ site.ANALYST_FORM }}" target="_blank" rel="noopener">Apply Directly to be a Junior Analyst.</a></h2>
+  <p>Georgetown students who already know how to research a stock can skip the training program and start on our fund right away. We take applications at the beginning of each semester. There's a form and then an interview. If you get in, you'll join a sector, research companies we could hold for the long term, and work with people who love doing the same.</p>
+  <h2>{{ site.ANALYST_DATES }}</h2>
+  <p><a href="{{ site.ANALYST_FORM }}" target="_blank" rel="noopener">Apply Here</a></p>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+  const thumbs = document.querySelectorAll(".thumbs button");
+  thumbs.forEach((thumb) => thumb.addEventListener("click", () => {
+    document.getElementById("photo").src = thumb.dataset.photo;
+    thumbs.forEach((other) => other.toggleAttribute("aria-current", other === thumb));
+  }));
+</script>
+{% endblock %}

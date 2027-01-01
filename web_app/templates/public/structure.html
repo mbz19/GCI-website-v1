@@ -1,0 +1,23 @@
+{% extends "public/layout.html" %}
+{% block title %}Structure{% endblock %}
+{% block page %}padded{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <h1>What we <span>do.</span></h1>
+  <div class="grid">
+    {% for title, text in site.WHAT_WE_DO %}
+    <div class="four box{{ ' pale' if loop.index == 2 }}"><p class="big">{{ title }}</p><hr><p>{{ text }}</p></div>
+    {% endfor %}
+    <img class="six wide" src="{{ site.PHOTOS.meeting }}?format=1500w" alt="A GCI meeting in a full lecture hall">
+    <img class="six wide" src="{{ site.PHOTOS.pitch }}?format=1500w" alt="Four members in suits presenting a pitch to a class">
+  </div>
+  <h1 class="spaced">Organizational <span>structure.</span></h1>
+  <div class="grid">
+    <img class="six group-photo" src="{{ site.PHOTOS.structure }}?format=1500w" alt="Members on outdoor steps, laughing as they carry a friend">
+    <div class="six">{% for title, text in site.LADDER[:3] %}<p><strong>{{ title }}</strong>: {{ text }}</p>{% endfor %}</div>
+    <div class="twelve">{% for title, text in site.LADDER[3:] %}<p><strong>{{ title }}</strong>: {{ text }}</p>{% endfor %}</div>
+    <a class="button twelve" href="{{ url_for('public_routes.show', page='team') }}">Meet the team!</a>
+  </div>
+</div>
+{% endblock %}
