@@ -1,0 +1,90 @@
+{% extends "bootstrap_5_layout.html" %}
+{% block title %}All attendance{% endblock %}
+
+{% block content %}
+<h1>All attendance</h1>
+<form class="row g-2 align-items-end my-3" method="get">
+  <div class="col-auto">
+    <label for="start" class="form-label small mb-1">From</label>
+    <input type="date" id="start" name="start" class="form-control form-control-sm" value="{{ start.isoformat() if start else '' }}">
+  </div>
+  <div class="col-auto">
+    <label for="end" class="form-label small mb-1">To</label>
+    <input type="date" id="end" name="end" class="form-control form-control-sm" value="{{ end.isoformat() if end else '' }}">
+  </div>
+  <div class="col-auto">
+    <label for="below" class="form-label small mb-1">Members below (%)</label>
+    <input type="number" min="0" max="100" step="5" id="below" name="below" style="width: 8rem"
+           class="form-control form-control-sm" value="{{ below if below is not none else '' }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-sm btn-primary">Apply</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_routes.attendance') }}">Reset</a>
+  </div>
+</form>
+
+{% if data %}
+<p class="quiet">{{ data.meetings | length }} meetings held. Only meetings on the <a href="{{ url_for('meeting_routes.meeting_list') }}">GBM list</a> count, once they end.</p>
+{% if codes_ignored %}
+<div class="alert alert-warning">A meeting has a check-in code, but the form has no question with "code" in its title, so codes aren't being checked.</div>
+{% endif %}
+
+<h2>By member</h2>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th>Member</th><th>Sector</th><th class="text-end">Attended</th><th class="text-end">Absences</th><th class="text-end">Rate</th>
+        {% for m in data.meetings %}<th class="text-center">{{ m.date.strftime('%m/%d') }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in records %}
+      <tr>
+        <td>{{ r.member.name }}<div class="quiet small">{{ r.member.email }}</div></td>
+        <td>{{ r.member.sector or '—' }}</td>
+        <td class="text-end">{{ r.attended }} / {{ r.total }}</td>
+        <td class="text-end">{{ r.absences }}</td>
+        <td class="text-end {{ ('loss' if r.rate < 0.75 else 'gain') if r.rate is not none }}">{{ r.rate | pct }}</td>
+        {% for mark in r.marks %}
+          {% if mark.status == 'present' %}<td class="text-center mark-present" title="Present">✓</td>
+          {% elif mark.status == 'absent' %}<td class="text-center mark-absent" title="Absent{{ ': ' ~ mark.reason if mark.reason }}">✕</td>
+          {% else %}<td class="text-center quiet" title="Before they joined">—</td>{% endif %}
+        {% endfor %}
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ 5 + data.meetings | length }}" class="quiet">No members to show.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mt-4">By meeting</h2>
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>Date</th><th>Topic</th><th class="text-end">Present</th><th>Who</th></tr></thead>
+    <tbody>
+    {% for row in data.by_meeting %}
+      <tr><td class="text-nowrap">{{ row.meeting.date | long_date }}</td><td>{{ row.meeting.topic }}</td><td class="text-end">{{ row.names | length }}</td><td class="small">{{ row.names | join(', ') }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="quiet">No meetings held yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mt-4">Check-ins that didn't count</h2>
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>From</th><th>Submitted</th><th>Reason</th></tr></thead>
+    <tbody>
+    {% for r in data.rejected %}
+      <tr><td>{{ r.who }}</td><td>{{ r.timestamp }}</td><td>{{ r.reason }}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="quiet">None.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

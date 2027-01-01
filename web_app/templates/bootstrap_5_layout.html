@@ -3,45 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}GCI Dashboard{% endblock %}</title>
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Members{% endblock %} | GCI</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    .gain { color: #198754 !important; }
-    .loss { color: #dc3545 !important; }
-    th a { text-decoration: none; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='portal.css') }}" rel="stylesheet">
 </head>
 <body>
-  <nav class="navbar navbar-expand-md navbar-dark" style="background-color: #041E42;">
+  {% set here = request.endpoint or '' %}
+  {% set section_here = (request.view_args or {}).get('section') %}
+  {% set in_admin = request.path.startswith('/admin') %}
+  {% macro nav_item(label, url, active) %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if active }}" {% if active %}aria-current="page"{% endif %} href="{{ url }}">{{ label }}</a></li>
+  {% endmacro %}
+
+  {% if user %}
+  <nav class="navbar navbar-expand-lg navbar-dark site-nav" aria-label="Main">
     <div class="container">
-      <a class="navbar-brand" href="{{ url_for('home_routes.dashboard') }}">GCI</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <a class="mark me-3" href="{{ url_for('home_routes.home') }}" aria-label="GCI members home">GCI</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+              aria-controls="nav" aria-expanded="false" aria-label="Menu">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="nav">
         <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('home_routes.dashboard') }}">Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('holdings_routes.holdings_list') }}">Holdings</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('attendance_routes.attendance') }}">Attendance</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_routes.admin_home') }}">Admin</a></li>
+          {{ nav_item('Home', url_for('home_routes.home'), here == 'home_routes.home') }}
+          {{ nav_item('Announcements', url_for('post_routes.post_list', section='announcements'), section_here == 'announcements') }}
+          {{ nav_item('Market updates', url_for('post_routes.post_list', section='updates'), section_here == 'updates') }}
+          {{ nav_item('GBMs', url_for('meeting_routes.meeting_list'), here == 'meeting_routes.meeting_list') }}
+          {{ nav_item('My attendance', url_for('attendance_routes.my_attendance'), here == 'attendance_routes.my_attendance') }}
+          {{ nav_item('Portfolio', url_for('portfolio_routes.portfolio'), here.startswith('portfolio_routes')) }}
+          {% if user.role == 'board' %}{{ nav_item('Admin', url_for('admin_routes.admin_home'), in_admin) }}{% endif %}
         </ul>
-        {% if session.get('is_admin') %}
-          <a class="btn btn-outline-light btn-sm" href="{{ url_for('admin_routes.logout') }}">Sign out</a>
-        {% endif %}
+        <form class="d-flex align-items-center gap-3 py-2" method="post" action="{{ url_for('auth_routes.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <span class="who">{{ user.name }}</span>
+          <button class="btn btn-outline-light btn-sm text-nowrap">Sign out</button>
+        </form>
       </div>
     </div>
   </nav>
+  {% if in_admin and user.role == 'board' %}
+  <nav class="admin-nav" aria-label="Admin">
+    <div class="container">
+      <ul class="nav">
+        {{ nav_item('Overview', url_for('admin_routes.admin_home'), here == 'admin_routes.admin_home') }}
+        {{ nav_item('Portfolio and sells', url_for('admin_routes.dashboard'), here == 'admin_routes.dashboard') }}
+        {{ nav_item('Add a holding', url_for('admin_routes.new_holding'), here == 'admin_routes.new_holding') }}
+        {{ nav_item('All attendance', url_for('admin_routes.attendance'), here == 'admin_routes.attendance') }}
+        {{ nav_item('Member list', url_for('admin_routes.member_list'), 'member' in here) }}
+      </ul>
+    </div>
+  </nav>
+  {% endif %}
+  {% endif %}
+
+  {% block hero %}{% endblock %}
 
   <main class="container my-4">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
-        <div class="alert alert-{{ category }}">{{ message }}</div>
+        <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
       {% endfor %}
     {% endwith %}
 
     {% block content %}{% endblock %}
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <footer class="site-foot">
+    <div class="container">
+      {% if user %}
+        Club resources
+        <ul>
+          {% for label, url in member_links %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a></li>{% endfor %}
+        </ul>
+        <a class="d-inline-block mt-3" href="{{ url_for('public_routes.home') }}">Go to the public site</a>
+      {% else %}
+        <a href="{{ url_for('public_routes.home') }}">Back to the GCI website</a>
+      {% endif %}
+    </div>
+  </footer>
+  {% if user %}<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>{% endif %}
 </body>
 </html>

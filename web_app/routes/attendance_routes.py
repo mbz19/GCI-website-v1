@@ -1,59 +1,25 @@
 # web_app/routes/attendance_routes.py
+# A member's own record. The board's view of everyone is in admin_routes.py.
 
-from datetime import date
+from flask import Blueprint, g, render_template
 
-from flask import Blueprint, render_template, request, flash
+from app.attendance import member_attendance
+from app.clock import now
+from app.meetings import held_meetings
+from app.members import find_member
+from web_app.data import load_check_ins, load_meetings
 
-from app.sheets import get_attendance_rows
-from app.attendance import (
-    FIRST_MEETING, default_end, meetings_between,
-    parse_check_ins, build_attendance, below_threshold,
-)
-from web_app.routes.admin_routes import admin_required
-
-attendance_routes = Blueprint("attendance_routes", __name__)
-
-
-def read_date(name, default):
-    """Reads ?start=2026-10-07 style dates from the URL, falling back to default."""
-    text = request.args.get(name, "").strip()
-    if not text:
-        return default
-    try:
-        return date.fromisoformat(text)
-    except ValueError:
-        flash(f"Could not read the {name} date \"{text}\", so {default:%m/%d/%Y} was used.", "warning")
-        return default
+attendance_routes = Blueprint("attendance_routes", __name__, url_prefix="/members")
 
 
 @attendance_routes.route("/attendance")
-@admin_required
-def attendance():
-    below = request.args.get("below", type=float)  # ?below=75 → members under 75%
-    start = read_date("start", FIRST_MEETING)       # ?start=2026-10-07
-    end = read_date("end", default_end(start))      # ?end=2026-12-16
-    if end < start:
-        flash("The end date was before the start date, so they were swapped.", "warning")
-        start, end = end, start
-
-    meetings = meetings_between(start, end)
-    try:
-        data = build_attendance(parse_check_ins(get_attendance_rows(), meetings), meetings)
-    except Exception as err:
-        flash(f"Couldn't load attendance: {err}", "danger")
-        data = build_attendance(parse_check_ins([], meetings), meetings)
-
-    members = data["members"]
-    if below is not None:
-        members = below_threshold(members, below)
-
-    return render_template(
-        "attendance.html",
-        meetings=data["meetings"],
-        members=members,
-        by_meeting=data["by_meeting"],
-        rejected=data["rejected"],
-        below=below,
-        start=start,
-        end=end,
-    )
+def my_attendance():
+    """Always the signed-in person's record: no setting in the URL can pick someone else."""
+    member = find_member(g.members, g.user["email"])
+    record = None
+    if member:
+        meetings = load_meetings()
+        parsed = load_check_ins(meetings)
+        if parsed is not None:
+            record = member_attendance(member, parsed, held_meetings(meetings, now()))
+    return render_template("my_attendance.html", record=record, on_list=member is not None)

@@ -1,0 +1,56 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}GBMs{% endblock %}
+
+{% set is_board = user.role == 'board' %}
+{% macro meeting_table(rows, empty) %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Date</th><th>Time</th><th>Topic</th><th>Location</th>{% if is_board %}<th>Code</th><th><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for m in rows %}
+      <tr>
+        <td class="text-nowrap">{{ m.date | long_date }}</td>
+        <td class="text-nowrap">{{ m.window }}</td>
+        <td>
+          {% if m.cancelled %}<s>{{ m.topic }}</s> <span class="tag tag-off">Cancelled</span>{% else %}{{ m.topic }}{% endif %}
+          {% if m.note %}<div class="quiet small">{{ m.note }}</div>{% endif %}
+        </td>
+        <td>{{ m.location or 'To be announced' }}</td>
+        {% if is_board %}
+        <td>{{ m.code or '—' }}</td>
+        <td class="text-end text-nowrap">
+          {% if m.id %}
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('meeting_routes.edit_meeting', meeting_id=m.id) }}">Edit</a>
+          <form class="d-inline" method="post" action="{{ url_for('meeting_routes.set_status', meeting_id=m.id) }}">
+            {{ csrf() }}
+            <button class="btn btn-sm btn-outline-secondary" name="status" value="{{ 'restore' if m.cancelled else 'cancel' }}">{{ 'Put back on' if m.cancelled else 'Cancel meeting' }}</button>
+          </form>
+          {% else %}<span class="quiet small">No ID, edit in the sheet</span>{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="quiet">{{ empty }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <h1>General body meetings</h1>
+  {% if is_board %}<a class="btn btn-primary" href="{{ url_for('meeting_routes.edit_meeting') }}">Add a meeting</a>{% endif %}
+</div>
+{% if meetings is none %}
+<p>The dates are unavailable right now.</p>
+{% else %}
+{{ meeting_table(upcoming, 'No upcoming meetings.') }}
+{% if is_board %}
+<h2 class="mt-5">Past meetings</h2>
+<p class="quiet">Attendance counts every meeting here that isn't cancelled. Members don't see this list.</p>
+{{ meeting_table(past, 'No past meetings.') }}
+{% endif %}
+{% endif %}
+{% endblock %}

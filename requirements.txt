@@ -1,8 +1,11 @@
 # web app:
 flask
-requests
+flask-wtf  # CSRF protection on forms
+authlib>=1.10  # Google sign-in
+requests   # used by authlib
 python-dotenv
-gspread  # writes new holdings to the sheet with a service account
+gspread    # reads and writes the Google Sheets with a service account
+tzdata     # Eastern time on Windows
 
 # testing:
 pytest

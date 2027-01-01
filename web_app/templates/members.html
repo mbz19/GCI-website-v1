@@ -1,0 +1,40 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Member list{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <h1>Member list</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin_routes.edit_member') }}">Add a member</a>
+</div>
+<p class="quiet">
+  Only people here can sign in. Removing someone ends their access right away.
+  {% if links.portal %}To add many people at once, paste them into the Members tab of <a href="{{ links.portal }}" target="_blank" rel="noopener">the portal sheet</a>.{% endif %}
+</p>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Name</th><th>Role</th><th>Sector</th><th>Joined</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td>{{ m.name }}<div class="quiet small">{{ m.email }}</div></td>
+        <td>{{ roles[m.role] }}</td>
+        <td>{{ m.sector or 'Not set' }}</td>
+        <td class="text-nowrap">{{ m.joined | long_date or 'Not set' }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_routes.edit_member', email=m.email) }}">Edit</a>
+          {% if m.email != user.email %}
+          <form class="d-inline" method="post" action="{{ url_for('admin_routes.remove_member', email=m.email) }}"
+                onsubmit="return confirm('Remove this person? They lose access to the portal.')">
+            {{ csrf() }}<button class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="quiet">The list is empty. Add yourself first, so your attendance counts.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

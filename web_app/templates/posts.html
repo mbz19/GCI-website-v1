@@ -1,0 +1,36 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf, byline with context %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <h1>{{ heading }}</h1>
+  {% if can_write(user, kind) %}
+  <a class="btn btn-primary" href="{{ url_for('post_routes.new_post', section=section) }}">{{ 'Write an announcement' if section == 'announcements' else 'Write an update' }}</a>
+  {% endif %}
+</div>
+{% for post in posts or [] %}
+<article class="post" id="post-{{ post.id }}">
+  <h2 class="mb-1">{{ post.title }}</h2>
+  {{ byline(post) }}
+  <p class="post-body">{{ post.body | urlize(target='_blank', rel='noopener') }}</p>
+  {% if post.id and (can_edit(user, post) or can_remove(user, post)) %}
+  <div class="d-flex gap-2 mt-3">
+    {% if can_edit(user, post) %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('post_routes.edit_post', section=section, post_id=post.id) }}">Edit</a>{% endif %}
+    {% if can_remove(user, post) %}
+    <form method="post" action="{{ url_for('post_routes.remove_post', section=section, post_id=post.id) }}"
+          onsubmit="return confirm('Remove this post for everyone? This can\'t be undone.')">
+      {{ csrf() }}<button class="btn btn-sm btn-outline-danger">Remove</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</article>
+{% else %}
+<p class="quiet mt-3">{{ 'Nothing posted yet.' if posts is not none else 'Posts are unavailable right now.' }}</p>
+{% endfor %}
+<nav class="d-flex gap-3 mt-4" aria-label="Pages">
+  {% if page > 1 %}<a href="{{ url_for('post_routes.post_list', section=section, page=page - 1) }}">Newer posts</a>{% endif %}
+  {% if has_older %}<a href="{{ url_for('post_routes.post_list', section=section, page=page + 1) }}">Older posts</a>{% endif %}
+</nav>
+{% endblock %}

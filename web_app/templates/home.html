@@ -1,155 +1,109 @@
 {% extends "bootstrap_5_layout.html" %}
-{% block title %}Dashboard | GCI{% endblock %}
+{% from "_macros.html" import tone, byline with context %}
+{% block title %}Home{% endblock %}
+
+{% block hero %}
+<section class="next-gbm" aria-label="Next general body meeting">
+  <div class="container">
+    {% if next_gbm %}
+      <p class="mb-0">{{ 'Happening now' if in_progress else 'Next general body meeting' }}</p>
+      <h1>{{ next_gbm.date.strftime('%A, %B') }} {{ next_gbm.date.day }}</h1>
+      <p class="fs-5 mb-3">{{ next_gbm.topic }}, {{ next_gbm.window }}{% if next_gbm.location %}, {{ next_gbm.location }}{% endif %}</p>
+      {% if next_gbm.note %}<p>{{ next_gbm.note }}</p>{% endif %}
+    {% else %}
+      <h1>{{ 'No GBMs scheduled yet' if meetings is not none else 'GBM dates are unavailable' }}</h1>
+      <p>{{ 'New dates show up here as soon as the board adds them.' if meetings is not none else 'Refresh in a minute to try again.' }}</p>
+    {% endif %}
+    {% if check_in_url %}
+      <a class="btn {{ 'btn-accent' if in_progress else 'btn-outline-light' }}" href="{{ check_in_url }}" target="_blank" rel="noopener">Open the check-in form</a>
+    {% endif %}
+    {% if track %}
+    {% set words = {'present': 'Present', 'absent': 'Absent', 'next': 'Next', 'cancelled': 'Cancelled', 'not_joined': 'Before you joined', 'held': 'Held', 'upcoming': ''} %}
+    <ol class="track" tabindex="0" aria-label="This semester's meetings">
+      {% for stop in track %}
+      <li class="{{ stop.status }}">
+        <i class="dot fst-normal" aria-hidden="true">{{ {'present': '✓', 'absent': '–'}.get(stop.status, '') }}</i>
+        <strong>{{ stop.meeting.date.strftime('%b') }} {{ stop.meeting.date.day }}</strong>
+        <span>{{ stop.meeting.topic }}</span>
+        {% if words[stop.status] %}<span class="d-block">{{ words[stop.status] }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
 
 {% block content %}
-{% macro holdings_table(rows) %}
-<div class="table-responsive">
-  <table class="table table-sm align-middle">
-    <thead class="table-light">
-      <tr><th>Ticker</th><th>Company</th><th class="text-end">Value</th><th class="text-end">Gain/Loss</th><th class="text-end">Return</th></tr>
-    </thead>
-    <tbody>
-    {% for h in rows %}
-      <tr>
-        <td><a href="{{ h.yahoo_url }}" target="_blank" rel="noopener">{{ h.ticker }}</a></td>
-        <td>{{ h.name }}</td>
-        <td class="text-end">{{ h.market_value | usd }}</td>
-        <td class="text-end {{ 'gain' if h.gain >= 0 else 'loss' }}">{{ h.gain | usd }}</td>
-        <td class="text-end {{ 'gain' if h.gain >= 0 else 'loss' }}">{{ h.return_pct | pct }}</td>
-      </tr>
+<div class="row g-5">
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-baseline">
+      <h2 class="mb-0">Announcements</h2>
+      <a href="{{ url_for('post_routes.post_list', section='announcements') }}">All announcements</a>
+    </div>
+    {% for post in (announcements or [])[:3] %}
+    <article class="post">
+      <h3 class="mb-1">{{ post.title }}</h3>
+      {{ byline(post) }}
+      <p class="post-body">{{ post.body | urlize(target='_blank', rel='noopener') }}</p>
+    </article>
     {% else %}
-      <tr><td colspan="5" class="text-muted">Nothing to show.</td></tr>
+    <p class="quiet mt-3">{{ 'No announcements yet.' if announcements is not none else 'Announcements are unavailable right now.' }}</p>
     {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endmacro %}
 
-<div class="d-flex justify-content-between align-items-baseline flex-wrap">
-  <h1 class="h3">Portfolio Dashboard</h1>
-  <small class="text-muted">Last updated {{ updated_at }}</small>
-</div>
-
-{% if alerts %}
-<div class="alert alert-warning my-3" id="sell-alerts">
-  <strong>{{ alerts | length }} {{ 'holding is' if alerts | length == 1 else 'holdings are' }} past a sell limit</strong>
-  <ul class="mb-0 mt-1">
-  {% for a in alerts %}
-    <li>
-      <a href="{{ a.yahoo_url }}" target="_blank" rel="noopener">{{ a.ticker }}</a> ({{ a.name }})
-      is at <span class="{{ 'gain' if a.return_pct >= 0 else 'loss' }}">{{ a.return_pct | pct }}</span>
-      · {{ a.rule }} {{ a.limit | pct }}
-    </li>
-  {% endfor %}
-  </ul>
-</div>
-{% endif %}
-
-<div class="row g-3 my-2">
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-    <div class="text-muted small">Current Value</div>
-    <div class="fs-4 fw-bold">{{ summary.total_value | usd }}</div>
-  </div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-    <div class="text-muted small">Cost Basis</div>
-    <div class="fs-4 fw-bold">{{ summary.total_cost | usd }}</div>
-  </div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-    <div class="text-muted small">Total Gain/Loss</div>
-    <div class="fs-4 fw-bold {{ 'gain' if summary.total_gain >= 0 else 'loss' }}">{{ summary.total_gain | usd }}</div>
-  </div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-    <div class="text-muted small">Portfolio Return</div>
-    <div class="fs-4 fw-bold {{ 'gain' if summary.total_gain >= 0 else 'loss' }}">{{ summary.total_return | pct }}</div>
-  </div></div></div>
-</div>
-
-<p class="text-muted">
-  {{ summary.count }} holdings · {{ summary.winners }} up · {{ summary.losers }} down ·
-  <a href="{{ url_for('holdings_routes.holdings_list') }}">See all holdings</a>
-</p>
-
-<div class="row g-4">
-  <div class="col-lg-6">
-    <h2 class="h5">Top gainers</h2>
-    {{ holdings_table(top_gainers) }}
-  </div>
-  <div class="col-lg-6">
-    <h2 class="h5">Biggest losers</h2>
-    {{ holdings_table(top_losers) }}
-  </div>
-</div>
-
-<h2 class="h5 mt-5" id="sell">Sell suggestions</h2>
-<form class="row g-2 align-items-end mb-3" method="get" action="{{ url_for('home_routes.dashboard') }}#sell">
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small text-muted" for="loss">Sell if below: down (%)</label>
-    <input class="form-control" type="number" min="0" step="any" id="loss" name="loss"
-           value="{{ '%g' | format(settings.loss) if settings.loss is not none else '' }}" placeholder="off">
-  </div>
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small text-muted" for="gain">Sell if above: up (%)</label>
-    <input class="form-control" type="number" min="0" step="any" id="gain" name="gain"
-           value="{{ '%g' | format(settings.gain) if settings.gain is not none else '' }}" placeholder="off">
-  </div>
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small text-muted" for="cash">Cash needed ($)</label>
-    <input class="form-control" type="number" min="0" step="any" id="cash" name="cash"
-           value="{{ '%g' | format(settings.cash) if settings.cash is not none else '' }}" placeholder="0">
-  </div>
-  <div class="col-sm-6 col-lg-3 d-flex gap-2">
-    <button class="btn btn-primary" type="submit">Apply</button>
-    <a class="btn btn-outline-secondary" href="{{ url_for('home_routes.dashboard') }}#sell">Reset</a>
-    <a class="btn btn-outline-success" href="{{ url_for('home_routes.sell_list_csv', **request.args) }}">Download CSV</a>
-  </div>
-</form>
-
-<p class="text-muted small">
-  Leave a box blank to turn that rule off. With a cash amount, the list stops once that much is raised,
-  selling in this order: sell-if-below stocks, other losing stocks, sell-if-above stocks, then other winners.
-</p>
-
-<div class="table-responsive">
-  <table class="table table-sm align-middle">
-    <thead class="table-light">
-      <tr>
-        <th>Ticker</th><th>Company</th><th>Reason</th>
-        <th class="text-end">Shares to sell</th><th class="text-end">Price</th>
-        <th class="text-end">Proceeds</th><th class="text-end">Realized gain/loss</th><th class="text-end">Return</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for s in sales %}
-      <tr>
-        <td><a href="{{ s.yahoo_url }}" target="_blank" rel="noopener">{{ s.ticker }}</a></td>
-        <td>{{ s.name }}</td>
-        <td><span class="badge {{ {'Sell if below': 'bg-danger', 'Sell if above': 'bg-success'}.get(s.reason, 'bg-secondary') }}">{{ s.reason }}</span></td>
-        <td class="text-end">{{ '%g' | format(s.shares) }}</td>
-        <td class="text-end">{{ s.price | usd }}</td>
-        <td class="text-end">{{ s.proceeds | usd }}</td>
-        <td class="text-end {{ 'gain' if s.gain >= 0 else 'loss' }}">{{ s.gain | usd }}</td>
-        <td class="text-end {{ 'gain' if s.gain >= 0 else 'loss' }}">{{ s.return_pct | pct }}</td>
-      </tr>
+    <div class="d-flex justify-content-between align-items-baseline mt-5">
+      <h2 class="mb-0">Market updates</h2>
+      <a href="{{ url_for('post_routes.post_list', section='updates') }}">All updates</a>
+    </div>
+    {% for post in (updates or [])[:3] %}
+    <article class="post">
+      <h3 class="mb-1">{{ post.title }}</h3>
+      {{ byline(post) }}
+      <p class="post-body short">{{ post.body }}</p>
+    </article>
     {% else %}
-      <tr><td colspan="8" class="text-muted">No sales suggested with these settings.</td></tr>
+    <p class="quiet mt-3">{{ 'No market updates yet.' if updates is not none else 'Market updates are unavailable right now.' }}</p>
     {% endfor %}
-    </tbody>
-    {% if sales %}
-    <tfoot>
-      <tr class="fw-bold">
-        <td colspan="5">Total ({{ sell_summary.count }} sales)</td>
-        <td class="text-end">{{ sell_summary.proceeds | usd }}</td>
-        <td class="text-end {{ 'gain' if sell_summary.realized_gain >= 0 else 'loss' }}">{{ sell_summary.realized_gain | usd }}</td>
-        <td></td>
-      </tr>
-    </tfoot>
-    {% endif %}
-  </table>
-</div>
+  </div>
 
-{% if sell_summary.shortfall > 0 %}
-<div class="alert alert-warning">
-  Selling everything suggested still leaves {{ sell_summary.shortfall | usd }} of the {{ sell_summary.cash_needed | usd }} needed.
+  <div class="col-lg-5">
+    <section class="aside-block">
+      <h2>Your attendance</h2>
+      {% if attendance and attendance.total %}
+        <dl class="figures mb-3">
+          <div><dt>Attended</dt><dd>{{ attendance.attended }} of {{ attendance.total }}</dd></div>
+          <div><dt>Absences</dt><dd>{{ attendance.absences }}</dd></div>
+          <div><dt>Rate</dt><dd>{{ '%.0f' | format(attendance.rate * 100) }}%</dd></div>
+        </dl>
+        <a href="{{ url_for('attendance_routes.my_attendance') }}">See each meeting</a>
+      {% elif attendance %}
+        <p class="mb-0">No meetings have counted for you yet.</p>
+      {% elif not on_list %}
+        <p class="mb-0">You aren't on the member list, so there's no attendance to show.</p>
+      {% else %}
+        <p class="mb-0">Attendance is unavailable right now.</p>
+      {% endif %}
+    </section>
+
+    <section class="aside-block">
+      <h2>Club portfolio</h2>
+      {% if summary %}
+        <dl class="figures mb-3">
+          <div><dt>Value</dt><dd>{{ summary.total_value | usd }}</dd></div>
+          <div><dt>Return</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_return | pct }}</dd></div>
+        </dl>
+        {% if my_sector %}
+        <p>
+          {{ sectors.get(user.sector, user.sector) }}, your sector, is {{ my_sector.value | usd }} across
+          {{ my_sector.count }} {{ 'holding' if my_sector.count == 1 else 'holdings' }}, with a
+          <span class="{{ tone(my_sector.gain) }}">{{ my_sector.return_pct | pct }}</span> return.
+        </p>
+        {% endif %}
+        <a href="{{ url_for('portfolio_routes.portfolio') }}">Open the portfolio</a>
+      {% else %}
+        <p class="mb-0">The portfolio is unavailable right now.</p>
+      {% endif %}
+    </section>
+  </div>
 </div>
-{% endif %}
 {% endblock %}

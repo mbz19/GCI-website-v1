@@ -1,0 +1,17 @@
+{% extends "public/layout.html" %}
+{% block title %}Publications{% endblock %}
+
+{% block content %}
+<div class="container band">
+  <h1>Publications</h1>
+  <ul class="articles">
+    {% for title, author, month, url in site.POSTS %}
+    <li><a href="{{ url }}" target="_blank" rel="noopener">{{ title }}</a><span class="quiet">{{ author }}, {{ month }}</span></li>
+    {% endfor %}
+  </ul>
+  <div class="d-flex flex-wrap gap-3 mt-4">
+    <a class="btn btn-primary" href="{{ site.BLOG }}" target="_blank" rel="noopener">Read the whole blog</a>
+    <a class="btn btn-outline-secondary" href="{{ site.PODCAST }}" target="_blank" rel="noopener">Listen to the podcast</a>
+  </div>
+</div>
+{% endblock %}

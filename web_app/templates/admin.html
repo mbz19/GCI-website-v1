@@ -1,23 +1,37 @@
 {% extends "bootstrap_5_layout.html" %}
-{% block title %}Admin | GCI{% endblock %}
+{% from "_macros.html" import portfolio_figures, sell_alerts with context %}
+{% block title %}Admin{% endblock %}
 
 {% block content %}
-<h1 class="h3">Board Admin</h1>
-<div class="list-group my-3">
-  <a class="list-group-item list-group-item-action" href="{{ url_for('admin_routes.new_holding') }}">
-    <strong>Add a holding</strong><br>
-    <small class="text-muted">Add a stock to the holdings sheet with its sell limits and sector.</small>
-  </a>
-  <a class="list-group-item list-group-item-action" href="{{ holdings_sheet_url }}" target="_blank" rel="noopener">
-    <strong>Edit holdings ↗</strong><br>
-    <small class="text-muted">Opens GCI Positions (Live). Changes appear here on the next page load.</small>
-  </a>
-  <a class="list-group-item list-group-item-action" href="{{ attendance_sheet_url }}" target="_blank" rel="noopener">
-    <strong>Attendance form responses ↗</strong><br>
-    <small class="text-muted">Fix a typo'd NetID or remove a duplicate check-in.</small>
-  </a>
-  <a class="list-group-item list-group-item-action" href="{{ url_for('attendance_routes.attendance') }}">
-    <strong>View attendance</strong>
-  </a>
+<h1>Admin</h1>
+{% if alerts %}{{ sell_alerts(alerts) }}{% endif %}
+{% if summary %}{{ portfolio_figures(summary) }}{% endif %}
+
+<div class="row g-5 mt-0">
+  <div class="col-md-6">
+    <h2>Run the club</h2>
+    <ul class="list-unstyled d-grid gap-3">
+      <li><a href="{{ url_for('post_routes.new_post', section='announcements') }}">Write an announcement</a><div class="quiet small">Shows on every member's home page.</div></li>
+      <li><a href="{{ url_for('meeting_routes.meeting_list') }}">Manage GBM dates</a><div class="quiet small">{% if next_gbm %}Next: {{ next_gbm.topic }}, {{ next_gbm.date | long_date }}{% else %}No upcoming meetings.{% endif %}</div></li>
+      <li><a href="{{ url_for('admin_routes.attendance') }}">See all attendance</a><div class="quiet small">Everyone's record, with a below-threshold filter.</div></li>
+      <li><a href="{{ url_for('admin_routes.member_list') }}">Manage the member list</a><div class="quiet small">{{ member_count }} {{ 'person' if member_count == 1 else 'people' }} can sign in.</div></li>
+    </ul>
+  </div>
+  <div class="col-md-6">
+    <h2>Run the portfolio</h2>
+    <ul class="list-unstyled d-grid gap-3">
+      <li><a href="{{ url_for('admin_routes.dashboard') }}">Review sell suggestions</a><div class="quiet small">Try limits, raise cash and download the list.</div></li>
+      <li><a href="{{ url_for('admin_routes.new_holding') }}">Add a holding</a><div class="quiet small">With its sell limits and sector.</div></li>
+      {% if links.holdings %}<li><a href="{{ links.holdings }}" target="_blank" rel="noopener">Open the holdings sheet</a><div class="quiet small">Change or remove a holding. Changes show here within a minute.</div></li>{% endif %}
+      {% if links.attendance %}<li><a href="{{ links.attendance }}" target="_blank" rel="noopener">Open the check-in responses</a><div class="quiet small">Remove a mistaken check-in.</div></li>{% endif %}
+    </ul>
+  </div>
 </div>
+{% if no_sector %}
+<div class="alert alert-secondary mt-4">
+  <strong>{{ no_sector | length }} {{ 'holding has' if no_sector | length == 1 else 'holdings have' }} no sector:</strong>
+  {{ no_sector | map(attribute='ticker') | join(', ') }}.
+  Fill in column O of the holdings sheet so members see them under their sector.
+</div>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,41 @@
+{% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set heading = 'Change a meeting' if meeting else 'Add a meeting' %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="row g-3 form-narrow">
+  {{ csrf() }}
+  <div class="col-sm-6">
+    <label for="date" class="form-label">Date</label>
+    <input id="date" name="date" type="date" class="form-control" required value="{{ form.get('date', '') }}">
+  </div>
+  <div class="col-sm-6">
+    <label for="time" class="form-label">Start time</label>
+    <input id="time" name="time" type="time" class="form-control" required value="{{ form.get('time', '') }}">
+    <div class="form-text">Check-ins count from the start time until one hour later.</div>
+  </div>
+  <div class="col-sm-6">
+    <label for="topic" class="form-label">Topic</label>
+    <input id="topic" name="topic" class="form-control" required maxlength="150" value="{{ form.get('topic', '') }}">
+  </div>
+  <div class="col-sm-6">
+    <label for="location" class="form-label">Location</label>
+    <input id="location" name="location" class="form-control" maxlength="150" value="{{ form.get('location', '') }}">
+  </div>
+  <div class="col-12">
+    <label for="note" class="form-label">Note (optional)</label>
+    <textarea id="note" name="note" class="form-control" rows="2" maxlength="500">{{ form.get('note', '') }}</textarea>
+  </div>
+  <div class="col-sm-6">
+    <label for="code" class="form-label">Check-in code (optional)</label>
+    <input id="code" name="code" class="form-control" maxlength="20" autocomplete="off" value="{{ form.get('code', '') }}">
+    <div class="form-text">Letters only. Show it at the meeting. Only the board sees it here, and the check-in form needs a question with "code" in its title.</div>
+  </div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary">Save meeting</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('meeting_routes.meeting_list') }}">Back to GBMs</a>
+  </div>
+</form>
+{% endblock %}

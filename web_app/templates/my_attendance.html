@@ -1,0 +1,52 @@
+{% extends "bootstrap_5_layout.html" %}
+{% block title %}My attendance{% endblock %}
+
+{% block content %}
+<h1>My attendance</h1>
+{% if record %}
+  <dl class="figures my-3">
+    <div><dt>Attended</dt><dd>{{ record.attended }} of {{ record.total }}</dd></div>
+    <div><dt>Absences</dt><dd>{{ record.absences }}</dd></div>
+    <div><dt>Rate</dt><dd>{{ record.rate | pct }}</dd></div>
+  </dl>
+  <p class="quiet">Only meetings that took place count. A meeting appears here once it ends. Only you and the board can see this.</p>
+
+  <div class="table-responsive form-narrow">
+    <table class="table align-middle">
+      <thead><tr><th>Meeting</th><th>Topic</th><th>You were</th></tr></thead>
+      <tbody>
+      {% for mark in record.marks | reverse %}
+        <tr>
+          <td class="text-nowrap">{{ mark.meeting.date | long_date }}</td>
+          <td>{{ mark.meeting.topic }}</td>
+          <td>
+            {% if mark.status == 'present' %}<span class="mark-present">Present</span>
+            {% elif mark.status == 'absent' %}<span class="mark-absent">Absent</span>
+              {% if mark.reason %}<div class="quiet small">Your check-in didn't count: {{ mark.reason }}</div>{% endif %}
+            {% else %}<span class="quiet">Before you joined, doesn't count</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="quiet">No meetings have been held yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if record.rejected %}
+  <h2 class="mt-4">Check-ins that didn't count</h2>
+  <div class="table-responsive form-narrow">
+    <table class="table">
+      <thead><tr><th>Submitted</th><th>Reason</th></tr></thead>
+      <tbody>{% for r in record.rejected %}<tr><td>{{ r.timestamp }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="quiet">Think one should have counted? Ask a board member.</p>
+  {% endif %}
+{% elif not on_list %}
+  <p>You have board access, but you aren't on the member list, so there's no attendance to show.</p>
+{% else %}
+  <p>Your attendance is unavailable right now.</p>
+{% endif %}
+{% if check_in_url %}<a class="btn btn-primary" href="{{ check_in_url }}" target="_blank" rel="noopener">Open the check-in form</a>{% endif %}
+{% endblock %}

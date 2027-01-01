@@ -1,7 +1,7 @@
 import pytest
 
 from app.new_holding import read_form, insert_row_number, sheet_row
-from app.sheets import add_holding
+from app.sheets import insert_holding
 
 FORM = {
     "symbol": " nasdaq:nvda ",
@@ -84,10 +84,10 @@ def test_sheet_row():
     assert cells[12:15] == [20, "", "TMT"]  # sell below, sell above (blank), sector
 
 
-def test_add_holding_inserts_the_row():
+def test_insert_holding_inserts_the_row():
     tab = FakeTab(SYMBOLS)
     holding, _ = read_form(FORM)
-    assert add_holding(holding, tab) == 13
+    assert insert_holding(holding, tab) == 13
     index, values, option = tab.inserted[0]
     assert index == 13
     assert values[2] == "NASDAQ:NVDA"

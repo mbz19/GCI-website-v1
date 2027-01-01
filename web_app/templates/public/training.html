@@ -1,0 +1,29 @@
+{% extends "public/layout.html" %}
+{% block title %}Training{% endblock %}
+
+{% block content %}
+<div class="container band">
+  <h1>Training program</h1>
+  <p class="lead">Start with no finance background. Finish the semester, and you can be offered a junior analyst spot.</p>
+  <a class="btn btn-primary btn-lg" href="{{ site.TRAINING_FORM }}" target="_blank" rel="noopener">Sign up for training</a>
+  <div class="row g-5 mt-2">
+    <div class="col-md-6">
+      <h2>How it runs</h2>
+      <p>Two in-person sessions a week, with practice problems along the way. You take a midterm and write your own equity report.</p>
+      <h3>Reports from past trainees</h3>
+      <ul>{% for name, url in site.SAMPLE_REPORTS %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ name }} (PDF)</a></li>{% endfor %}</ul>
+    </div>
+    <div class="col-md-6">
+      <h2>What you'll learn</h2>
+      <ul>{% for topic in site.TRAINING_TOPICS %}<li>{{ topic }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+<section class="wash">
+  <div class="container band">
+    <h2>Advanced training</h2>
+    <p>Junior analysts go deeper, once a week for ten weeks.</p>
+    <ul class="two-columns">{% for topic in site.ADVANCED_TOPICS %}<li>{{ topic }}</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endblock %}

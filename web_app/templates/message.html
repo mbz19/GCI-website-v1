@@ -1,0 +1,8 @@
+{% extends "bootstrap_5_layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+<a class="btn btn-primary" href="{{ url_for('home_routes.home' if user else 'public_routes.home') }}">Go to the home page</a>
+{% endblock %}
