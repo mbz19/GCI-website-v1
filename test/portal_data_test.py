@@ -7,6 +7,7 @@ from app.meetings import next_meeting, parse_meetings, read_meeting_form, upcomi
 from app.members import find_user, parse_members, read_member_form
 from app.posts import can_edit, can_remove, can_write, parse_posts, read_post_form
 from app.portfolio import build_portfolio, sector_summary
+from app.settings import parse_sheet_url
 from app.setup_portal import spring_2027_meetings
 from app.tables import MemoryTable
 from app.meetings import COLUMNS as MEETING_COLUMNS
@@ -30,7 +31,7 @@ def test_members_are_cleaned_up():
 
 def test_board_emails_setting_lets_the_first_board_member_in():
     assert find_user([], "x@georgetown.edu") is None
-    assert find_user([], "X@georgetown.edu", {"x@georgetown.edu"})["role"] == "board"
+    assert find_user([], "X@georgetown.edu", {"x@georgetown.edu": ""})["role"] == "board"
 
 
 @pytest.mark.parametrize("change, message", [
@@ -127,3 +128,25 @@ def test_sector_summary(stocks):
     assert mine["weight"] == pytest.approx(mine["value"] / summary["total_value"])
     assert sector_summary(holdings, "TMT") is None
     assert sector_summary(holdings, None) is None
+
+
+SHEET_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz"
+
+
+@pytest.mark.parametrize("ending", ["/edit#gid=12", "/edit?gid=12#gid=12", "/edit?gid=12"])
+def test_sheet_address(ending):
+    assert parse_sheet_url(f" https://docs.google.com/spreadsheets/d/{SHEET_ID}{ending} ") == (SHEET_ID, "12")
+
+
+@pytest.mark.parametrize("address, message", [
+    ("", "full address"),
+    ("not an address", "full address"),
+    (f"http://docs.google.com/spreadsheets/d/{SHEET_ID}/edit#gid=1", "full address"),
+    (f"https://docs.google.com.evil.example/spreadsheets/d/{SHEET_ID}/edit#gid=1", "full address"),
+    (f"https://docs.google.com/document/d/{SHEET_ID}/edit#gid=1", "full address"),
+    (f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit", "gid="),
+    (f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit#gid=abc", "gid="),
+])
+def test_bad_sheet_addresses(address, message):
+    with pytest.raises(ValueError, match=message):
+        parse_sheet_url(address)

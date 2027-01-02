@@ -13,6 +13,7 @@ from joserfc.errors import JoseError
 from requests import RequestException
 
 from app.members import BOARD, clean_email, find_user, parse_members
+from app.settings import parse_board
 from web_app.data import get_data
 
 log = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ def require_sign_in():
 
     try:
         members = parse_members(get_data().members.rows())
+        added_board = parse_board(get_data().board.rows())
     except Exception:
         log.exception("Couldn't read the member list")
         return render_template(
@@ -53,7 +55,8 @@ def require_sign_in():
             message="We couldn't check the member list just now. Try again in a minute."), 503
 
     g.members = members
-    g.user = find_user(members, email, current_app.config["BOARD_EMAILS"])
+    g.added_board = added_board  # {email: name}, from the Board members page
+    g.user = find_user(members, email, {**dict.fromkeys(current_app.config["BOARD_EMAILS"], ""), **added_board})
     if g.user is None:
         session.clear()
         return render_template("denied.html", email=email), 403

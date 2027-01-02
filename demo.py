@@ -37,6 +37,11 @@ PEOPLE = [
 ]
 
 
+# to try switching sheets, paste https://docs.google.com/spreadsheets/d/demo-holdings-sheet-two/edit#gid=7
+# on the Holdings sheet page in Admin
+OTHER_SHEET = ("demo-holdings-sheet-two", "7")
+
+
 def demo_data():
     today = now().date()
     # Wednesdays around today: some already held, some still to come
@@ -97,7 +102,9 @@ def demo_data():
         post(3, "update", "What the sector is watching", "A made-up market update with a link: https://example.com/article",
              "Demo Sector Head", "head", 1, sector="HC"),
     ]
-    return MemoryData(holdings, attendance, members, meetings, posts)
+    data = MemoryData(holdings, attendance, members, meetings, posts)
+    data.other_sheets[OTHER_SHEET] = holdings[:3]
+    return data
 
 
 def create_demo():

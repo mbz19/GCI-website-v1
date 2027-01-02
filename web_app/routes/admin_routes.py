@@ -8,9 +8,10 @@ from flask import (
 from app.attendance import below_threshold, build_attendance, has_code_question
 from app.clock import now, parse_date
 from app.meetings import next_meeting
-from app.members import clean_email, find_member, read_member_form
+from app.members import BOARD, MEMBER, ROLES, clean_email, find_member, read_member_form
 from app.new_holding import read_form
 from app.portfolio import to_number
+from app.settings import HOLDINGS_SHEET, board_people, parse_sheet_url, read_board_form, sheet_url
 from app.suggestions import (
     sell_suggestions, sell_alerts, suggestions_csv, DEFAULT_LOSS_PCT, DEFAULT_GAIN_PCT,
 )
@@ -174,7 +175,7 @@ def edit_member(email=None):
         if member:
             domains = domains | {member["email"].partition("@")[2]}
         row, errors = read_member_form(form, sorted(domains))
-        if member and member["email"] == g.user["email"] and form.get("role") != g.user["role"]:
+        if member and member["email"] == g.user["email"] and form.get("role") != member["role"]:
             errors.append("You can't change your own role. Ask another board member.")
         if not member and find_member(g.members, row["Email"]):
             errors.append("That person is already on the list.")
@@ -185,6 +186,8 @@ def edit_member(email=None):
                 else:
                     get_data().members.add(row)
                 flash(f"Saved {row['Name']}.", "success")
+                if form.get("role") != BOARD and row["Email"] in set(g.added_board) | current_app.config["BOARD_EMAILS"]:
+                    flash("They still have board access. Remove it on the Board members page.", "warning")
                 return to_members()
             except Exception as err:
                 report("save the member", err)
@@ -201,8 +204,162 @@ def remove_member(email):
         flash("You can't remove yourself. Ask another board member.", "danger")
         return to_members()
     try:
+        if member["email"] in g.added_board:
+            get_data().board.delete(member["email"])
         get_data().members.delete(member["email"])
-        flash(f"Removed {member['name']}. They can't open the portal any more.", "success")
+        if member["email"] in current_app.config["BOARD_EMAILS"]:
+            flash(f"Removed {member['name']} from the list, but BOARD_EMAILS on the server still lets them in.", "warning")
+        else:
+            flash(f"Removed {member['name']}. They can't open the portal any more.", "success")
     except Exception as err:
         report("remove the member", err)
     return to_members()
+
+
+# --- board members ---
+
+def change_record():
+    return {"by": g.user["email"], "at": now().isoformat(" ", timespec="seconds")}
+
+
+def current_board():
+    return board_people(g.members, g.added_board, current_app.config["BOARD_EMAILS"])
+
+
+def to_board():
+    return redirect(url_for("admin_routes.board_list"))
+
+
+@admin_routes.route("/board")
+@board_required
+def board_list():
+    return render_template("board.html", people=current_board())
+
+
+@admin_routes.route("/board/new", methods=["GET", "POST"])
+@admin_routes.route("/board/<email>/edit", methods=["GET", "POST"])
+@board_required
+def edit_board_member(email=None):
+    """People on the member list are edited there, so this is for board accounts that aren't on it."""
+    email = clean_email(email)
+    if email and find_member(g.members, email):
+        return redirect(url_for("admin_routes.edit_member", email=email))
+    if email and email not in g.added_board:
+        abort(404)
+    form = {"email": email, "name": g.added_board.get(email, "")}
+    domains = sorted(current_app.config["ALLOWED_EMAIL_DOMAINS"])
+
+    if request.method == "POST":
+        form = request.form
+        row, errors = read_board_form(form, domains)
+        if row["Email"] != email and any(p["email"] == row["Email"] for p in current_board()):
+            errors.append("That person is already on the board.")
+        if email == g.user["email"] and row["Email"] != email:
+            errors.append("You can't change your own email, since you'd lose access. Ask another board member.")
+        if not errors:
+            change = change_record()
+            row.update({"Added by": change["by"], "Added": change["at"]})
+            try:
+                if email:
+                    get_data().board.update(email, row)
+                else:
+                    get_data().board.add(row)
+                flash(f"Saved {row['Name']}. They have board access.", "success")
+                return to_board()
+            except Exception as err:
+                report("save the board member", err)
+        for error in errors:
+            flash(error, "danger")
+    return render_template("board_form.html", editing=bool(email), form=form, domain=domains[0])
+
+
+@admin_routes.route("/board/<email>/remove", methods=["POST"])
+@board_required
+def remove_board_member(email):
+    """Ends someone's board access wherever it came from. They stay on the member list as a member."""
+    email = clean_email(email)
+    member = find_member(g.members, email)
+    if email == g.user["email"]:
+        flash("You can't remove yourself from the board. Ask another board member.", "danger")
+    elif email in current_app.config["BOARD_EMAILS"]:
+        flash(f"{email} is set on the server, in BOARD_EMAILS. Remove it there.", "danger")
+    elif email not in g.added_board and not (member and member["role"] == BOARD):
+        abort(404)
+    else:
+        try:
+            if member and member["role"] == BOARD:
+                get_data().members.update(email, {"Role": ROLES[MEMBER]})
+            if email in g.added_board:
+                get_data().board.delete(email)
+            flash(f"{email} no longer has board access."
+                  + (" They're still on the member list." if member else ""), "success")
+        except Exception as err:
+            report("remove the board member", err)
+    return to_board()
+
+
+# --- holdings sheet ---
+
+def to_holdings_sheet():
+    return redirect(url_for("admin_routes.holdings_sheet"))
+
+
+@admin_routes.route("/holdings-sheet")
+@board_required
+def holdings_sheet():
+    saved, current_url, problem = None, None, None
+    try:
+        rows = get_data().settings.rows()
+        saved = next((r for r in rows if r["Setting"].strip().lower() == HOLDINGS_SHEET.lower()), None)
+        current_url = sheet_url(*get_data().holdings_location())
+    except Exception as err:
+        problem = str(err)
+    return render_template("holdings_sheet.html", current_url=current_url, saved=saved, problem=problem)
+
+
+@admin_routes.route("/holdings-sheet", methods=["POST"])
+@board_required
+def change_holdings_sheet():
+    """Shows what's in the new sheet first, and switches only once the board confirms."""
+    try:
+        sheet_id, gid = parse_sheet_url(request.form.get("url"))
+        tab_name, holdings, summary = get_data().preview_holdings(sheet_id, gid)
+    except ValueError as err:
+        flash(str(err), "danger")
+        return to_holdings_sheet()
+    except Exception as err:
+        report("open that sheet", err)
+        return to_holdings_sheet()
+
+    url = sheet_url(sheet_id, gid)
+    if request.form.get("confirm") != "yes":
+        return render_template("holdings_preview.html", url=url, tab_name=tab_name, holdings=holdings, summary=summary)
+    save_holdings_sheet(url)
+    return to_holdings_sheet()
+
+
+@admin_routes.route("/holdings-sheet/reset", methods=["POST"])
+@board_required
+def reset_holdings_sheet():
+    save_holdings_sheet(None)
+    return to_holdings_sheet()
+
+
+def save_holdings_sheet(url):
+    """url=None goes back to the sheet set on the server."""
+    table, change = get_data().settings, change_record()
+    row = {"Setting": HOLDINGS_SHEET, "Value": url, "Changed by": change["by"], "Changed": change["at"]}
+    try:
+        try:
+            if url:
+                table.update(HOLDINGS_SHEET, row)
+            else:
+                table.delete(HOLDINGS_SHEET)
+        except KeyError:  # nothing was saved before
+            if url:
+                table.add(row)
+        get_data().holdings_changed()
+        flash("The portfolio now comes from the new sheet." if url
+              else "The portfolio now comes from the sheet set on the server.", "success")
+    except Exception as err:
+        report("change the holdings sheet", err)

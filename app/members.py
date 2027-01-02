@@ -49,19 +49,24 @@ def find_member(members, email):
     return next((m for m in members if m["email"] == clean_email(email)), None)
 
 
-def find_user(members, email, board_emails=()):
+def find_user(members, email, board=None):
     """The signed-in person, or None if they have no access.
 
-    board_emails (from the BOARD_EMAILS setting) always count as board, so the first board
+    board ({email: name}, from the BOARD_EMAILS setting and the Board members page) always count as board, so the first board
     member can get in while the list is still empty.
     """
     email = clean_email(email)
     member = find_member(members, email)
-    if email in board_emails:
+    if email in (board or {}):
         if member:
             return {**member, "role": BOARD}
-        return {"email": email, "name": email.split("@")[0], "role": BOARD, "sector": None, "joined": None}
+        return {"email": email, "name": board[email] or email.split("@")[0], "role": BOARD, "sector": None, "joined": None}
     return member
+
+
+def is_allowed_email(email, domains):
+    local, _, domain = email.partition("@")
+    return bool(local) and domain in domains and not any(ch.isspace() for ch in email)
 
 
 def read_member_form(form, domains):
@@ -74,8 +79,7 @@ def read_member_form(form, domains):
     joined = parse_date(joined_text)
 
     errors = []
-    local, _, domain = email.partition("@")
-    if not local or domain not in domains or any(ch.isspace() for ch in email):
+    if not is_allowed_email(email, domains):
         errors.append("Enter the email they sign in to Google with, ending in @" + " or @".join(domains) + ".")
     if not name or len(name) > 100:
         errors.append("Enter a name, up to 100 characters.")

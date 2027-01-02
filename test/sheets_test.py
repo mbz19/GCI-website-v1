@@ -1,5 +1,7 @@
+import gspread
 import pytest
 
+from app.settings import sheet_url
 from app.setup_portal import set_up
 from app.sheets import GoogleData
 from app.tables import Cached, SheetTable
@@ -107,7 +109,7 @@ def test_setup_adds_only_missing_tabs():
             return self.tabs[-1]
 
     spreadsheet = FakeSpreadsheet()
-    assert set_up(spreadsheet) == ["GBMs", "Posts"]
+    assert set_up(spreadsheet) == ["GBMs", "Posts", "Board", "Settings"]
     gbms = next(t for t in spreadsheet.tabs if t.title == "GBMs")
     assert len(gbms.values) == 9
     assert gbms.values[1][1:4] == ["2027-01-20", "20:00", "Intro"]
@@ -122,4 +124,81 @@ def test_a_missing_setting_is_named(monkeypatch):
     monkeypatch.setenv("PORTAL_SHEET_ID", "")
     monkeypatch.setattr(GoogleData, "client", lambda self: FakeClient())
     with pytest.raises(RuntimeError, match="PORTAL_SHEET_ID"):
+        GoogleData().members.rows()
+
+
+class FakeGoogle:
+    """Spreadsheets by ID, each a list of FakeTabs that also know their gid."""
+
+    def __init__(self, sheets):
+        self.sheets = sheets
+
+    def open_by_key(self, key):
+        if key not in self.sheets:
+            raise PermissionError
+        tabs = self.sheets[key]
+
+        class Spreadsheet:
+            def worksheet(self, name):
+                found = next((t for t in tabs if t.title == name), None)
+                if found is None:
+                    raise gspread.WorksheetNotFound(name)
+                return found
+
+            def add_worksheet(self, title, rows, cols):
+                tabs.append(FakeTab(title))
+                return tabs[-1]
+
+            def get_worksheet_by_id(self, gid):
+                if gid >= len(tabs):
+                    raise gspread.WorksheetNotFound(gid)
+                return tabs[gid]
+
+        return Spreadsheet()
+
+
+class HoldingsTab(FakeTab):
+    def get(self, cells, **options):
+        return self.values
+
+
+OLD, NEW = "old-sheet-id-123456789012", "new-sheet-id-123456789012"
+
+
+@pytest.fixture
+def google(monkeypatch):
+    fake = FakeGoogle({
+        "portal": [],
+        OLD: [HoldingsTab("Old", [["Old Co", "NYSE:OLD", 1, 10, "", 20]])],
+        NEW: [HoldingsTab("New", [["New Co", "NYSE:NEW", 1, 10, "", 20]])],
+    })
+    for name, value in (("PORTAL_SHEET_ID", "portal"), ("HOLDINGS_SHEET_ID", OLD), ("HOLDINGS_GID", "0")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(GoogleData, "client", lambda self: fake)
+    monkeypatch.setattr(GoogleData, "account_email", lambda self: "app@example.iam")
+    return fake
+
+
+def test_the_settings_tab_is_added_and_picks_the_holdings_sheet(google):
+    data = GoogleData()
+    assert data.holdings_rows()[0][0] == "Old Co"
+    assert [t.title for t in google.sheets["portal"]] == ["Settings"]
+    data.settings.add({"Setting": "Holdings sheet", "Value": sheet_url(NEW, "0")})
+    data.holdings_changed()
+    assert data.holdings_rows()[0][0] == "New Co"
+    assert NEW in data.links["holdings"]
+
+
+def test_preview_explains_what_is_wrong(google):
+    data = GoogleData()
+    tab_name, holdings, _ = data.preview_holdings(NEW, "0")
+    assert (tab_name, holdings[0]["ticker"]) == ("New", "NEW")
+    with pytest.raises(ValueError, match="Share it with app@example.iam"):
+        data.preview_holdings("someone-elses-sheet-id", "0")
+    with pytest.raises(ValueError, match="no tab"):
+        data.preview_holdings(NEW, "5")
+
+
+def test_the_member_list_tab_is_never_made_up(google):
+    with pytest.raises(gspread.WorksheetNotFound):
         GoogleData().members.rows()

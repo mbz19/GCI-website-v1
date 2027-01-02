@@ -8,7 +8,7 @@
   <a class="btn btn-primary" href="{{ url_for('admin_routes.edit_member') }}">Add a member</a>
 </div>
 <p class="quiet">
-  Only people here can sign in. Removing someone ends their access right away.
+  Only people here, and on the <a href="{{ url_for('admin_routes.board_list') }}">Board members</a> page, can sign in. Removing someone ends their access right away.
   {% if links.portal %}To add many people at once, paste them into the Members tab of <a href="{{ links.portal }}" target="_blank" rel="noopener">the portal sheet</a>.{% endif %}
 </p>
 <div class="table-responsive">

@@ -122,7 +122,7 @@ class MemoryData:
     """Stands in for app.sheets.GoogleData without any Google calls."""
 
     def __init__(self, holdings=(), attendance=(), members=(), meetings=(), posts=()):
-        from app import meetings as meetings_module, members as members_module, posts as posts_module
+        from app import meetings as meetings_module, members as members_module, posts as posts_module, settings
         self.holdings = [list(row) for row in holdings]
         self.attendance = [list(row) for row in attendance]
         self.added_holdings = []
@@ -130,9 +130,25 @@ class MemoryData:
         self.members = MemoryTable(members_module.COLUMNS, "Email", members)
         self.meetings = MemoryTable(meetings_module.COLUMNS, "ID", meetings)
         self.posts = MemoryTable(posts_module.COLUMNS, "ID", posts)
+        self.board = MemoryTable(settings.BOARD_COLUMNS, "Email")
+        self.settings = MemoryTable(settings.COLUMNS, "Setting")
+        self.other_sheets = {}  # (sheet ID, gid) -> holdings rows, for switching sheets
+
+    def holdings_location(self):
+        from app.settings import holdings_location
+        return holdings_location(self.settings.rows()) or ("made-up-holdings", "0")
 
     def holdings_rows(self):
-        return self.holdings
+        return self.other_sheets.get(self.holdings_location(), self.holdings)
+
+    def preview_holdings(self, sheet_id, gid):
+        from app.portfolio import build_portfolio
+        if (sheet_id, gid) not in self.other_sheets:
+            raise ValueError("The app can't open that sheet.")
+        return ("Holdings", *build_portfolio(self.other_sheets[sheet_id, gid]))
+
+    def holdings_changed(self):
+        pass
 
     def attendance_rows(self):
         return self.attendance

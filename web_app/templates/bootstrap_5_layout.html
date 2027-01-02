@@ -41,7 +41,9 @@
         {{ nav_item('Portfolio and sells', url_for('admin_routes.dashboard'), here == 'admin_routes.dashboard') }}
         {{ nav_item('Add a holding', url_for('admin_routes.new_holding'), here == 'admin_routes.new_holding') }}
         {{ nav_item('All attendance', url_for('admin_routes.attendance'), here == 'admin_routes.attendance') }}
-        {{ nav_item('Member list', url_for('admin_routes.member_list'), 'member' in here) }}
+        {{ nav_item('Member list', url_for('admin_routes.member_list'), here in ('admin_routes.member_list', 'admin_routes.edit_member')) }}
+        {{ nav_item('Board members', url_for('admin_routes.board_list'), 'board' in here and here != 'admin_routes.dashboard') }}
+        {{ nav_item('Holdings sheet', url_for('admin_routes.holdings_sheet'), 'holdings_sheet' in here) }}
       </ul>
     </div>
   </nav>
