@@ -8,10 +8,10 @@ from flask.helpers import get_debug_flag
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from app import public_content
 from app.meetings import format_time
 from app.members import ROLES, clean_email
 from app.portfolio import to_usd, to_pct
-from app.public_content import MEMBER_LINKS
 from app.sectors import SECTORS
 from app.sheets import GoogleData
 from web_app.auth import auth_routes, oauth
@@ -76,7 +76,8 @@ def create_app(data=None, config=None):
             "user": g.get("user"),
             "roles": ROLES,
             "sectors": SECTORS,
-            "member_links": MEMBER_LINKS,
+            "member_links": public_content.MEMBER_LINKS,
+            "site": public_content,
             "check_in_url": app.config["CHECK_IN_FORM_URL"],
             "contact_email": app.config["CONTACT_EMAIL"],
         }

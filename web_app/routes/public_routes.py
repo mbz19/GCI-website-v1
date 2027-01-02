@@ -4,8 +4,6 @@
 
 from flask import Blueprint, redirect, render_template, url_for
 
-from app import public_content
-
 public_routes = Blueprint("public_routes", __name__)
 
 PAGES = ("structure", "values", "team", "training-program", "advanced-training", "analysts", "investors", "blog")
@@ -15,11 +13,6 @@ HEADINGS = {"about": "structure", "training": "training-program", "apply": "anal
 
 def any_of(paths):
     return f"any({', '.join(repr(path) for path in paths)})"
-
-
-@public_routes.context_processor
-def content():
-    return {"site": public_content}
 
 
 @public_routes.route("/")

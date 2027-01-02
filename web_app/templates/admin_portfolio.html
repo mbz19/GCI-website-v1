@@ -1,38 +1,38 @@
 {% extends "bootstrap_5_layout.html" %}
-{% from "_macros.html" import portfolio_figures, holdings_table, sell_alerts with context %}
+{% from "_macros.html" import portfolio_figures, holdings_table, sell_alerts, two_tone with context %}
 {% block title %}Portfolio and sells{% endblock %}
 
 {% block content %}
-<h1>Portfolio and sells</h1>
+{{ two_tone("Portfolio and sells") }}
 {% if alerts %}{{ sell_alerts(alerts) }}{% endif %}
 {% if summary %}
 {{ portfolio_figures(summary) }}
 <p class="quiet">{{ summary.count }} holdings: {{ summary.winners }} up and {{ summary.losers }} down.
   <a href="{{ url_for('portfolio_routes.holdings_list') }}">See all holdings</a></p>
 
-<div class="row g-4">
+<div class="row g-4 mt-4">
   <div class="col-lg-6"><h2>Top gainers</h2>{{ holdings_table(top_gainers) }}</div>
   <div class="col-lg-6"><h2>Biggest losers</h2>{{ holdings_table(top_losers) }}</div>
 </div>
 
 <h2 class="mt-5" id="sell">Sell suggestions</h2>
 <form class="row g-2 align-items-end mb-3" method="get" action="{{ url_for('admin_routes.dashboard') }}#sell">
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small quiet" for="loss">Sell if below: down (%)</label>
+  <div class="col-sm-4">
+    <label class="form-label" for="loss">Sell if below: down (%)</label>
     <input class="form-control" type="number" min="0" step="any" id="loss" name="loss"
            value="{{ '%g' | format(settings.loss) if settings.loss is not none else '' }}" placeholder="off">
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small quiet" for="gain">Sell if above: up (%)</label>
+  <div class="col-sm-4">
+    <label class="form-label" for="gain">Sell if above: up (%)</label>
     <input class="form-control" type="number" min="0" step="any" id="gain" name="gain"
            value="{{ '%g' | format(settings.gain) if settings.gain is not none else '' }}" placeholder="off">
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <label class="form-label small quiet" for="cash">Cash needed ($)</label>
+  <div class="col-sm-4">
+    <label class="form-label" for="cash">Cash needed ($)</label>
     <input class="form-control" type="number" min="0" step="any" id="cash" name="cash"
            value="{{ '%g' | format(settings.cash) if settings.cash is not none else '' }}" placeholder="0">
   </div>
-  <div class="col-sm-6 col-lg-3 d-flex gap-2">
+  <div class="col-12 d-flex flex-wrap gap-2 mt-4">
     <button class="btn btn-primary" type="submit">Apply</button>
     <a class="btn btn-outline-secondary" href="{{ url_for('admin_routes.dashboard') }}#sell">Reset</a>
     <a class="btn btn-outline-success" href="{{ url_for('admin_routes.sell_list_csv', **request.args) }}">Download CSV</a>
@@ -58,7 +58,7 @@
       <tr>
         <td><a href="{{ s.yahoo_url }}" target="_blank" rel="noopener">{{ s.ticker }}</a></td>
         <td>{{ s.name }}</td>
-        <td><span class="badge {{ {'Sell if below': 'bg-danger', 'Sell if above': 'bg-success'}.get(s.reason, 'bg-secondary') }}">{{ s.reason }}</span></td>
+        <td><span class="tag {{ 'tag-off' if s.reason == 'Sell if below' }}">{{ s.reason }}</span></td>
         <td class="text-end">{{ '%g' | format(s.shares) }}</td>
         <td class="text-end">{{ s.price | usd }}</td>
         <td class="text-end">{{ s.proceeds | usd }}</td>

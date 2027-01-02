@@ -1,10 +1,10 @@
 {% extends "bootstrap_5_layout.html" %}
-{% from "_macros.html" import portfolio_figures, holdings_table, tone with context %}
+{% from "_macros.html" import portfolio_figures, holdings_table, tone, two_tone with context %}
 {% block title %}Portfolio{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
-  <h1>Portfolio</h1>
+  {{ two_tone("Our portfolio") }}
   <a class="btn btn-primary" href="{{ url_for('portfolio_routes.holdings_list') }}">See all holdings</a>
 </div>
 {% if summary %}
@@ -12,7 +12,7 @@
 <p class="quiet">{{ summary.count }} holdings: {{ summary.winners }} up and {{ summary.losers }} down. Prices can lag by up to 20 minutes.</p>
 
 {% if user.sector %}
-<section class="aside-block my-4">
+<section class="aside-block my-5">
   <h2>Your sector: {{ sectors.get(user.sector, user.sector) }}</h2>
   {% if my_sector %}
   <dl class="figures mb-3">
@@ -28,7 +28,7 @@
 </section>
 {% endif %}
 
-<div class="row g-4">
+<div class="row g-4 mt-4">
   <div class="col-lg-6"><h2>Top gainers</h2>{{ holdings_table(top_gainers, user.sector) }}</div>
   <div class="col-lg-6"><h2>Biggest losers</h2>{{ holdings_table(top_losers, user.sector) }}</div>
 </div>

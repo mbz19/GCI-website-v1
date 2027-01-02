@@ -1,8 +1,9 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone with context %}
 {% block title %}All attendance{% endblock %}
 
 {% block content %}
-<h1>All attendance</h1>
+{{ two_tone("All attendance") }}
 <form class="row g-2 align-items-end my-3" method="get">
   <div class="col-auto">
     <label for="start" class="form-label small mb-1">From</label>
@@ -29,7 +30,7 @@
 <div class="alert alert-warning">A meeting has a check-in code, but the form has no question with "code" in its title, so codes aren't being checked.</div>
 {% endif %}
 
-<h2>By member</h2>
+<h2 class="mt-5">By member</h2>
 <div class="table-responsive">
   <table class="table align-middle">
     <thead>
@@ -59,7 +60,7 @@
   </table>
 </div>
 
-<h2 class="mt-4">By meeting</h2>
+<h2 class="mt-5">By meeting</h2>
 <div class="table-responsive">
   <table class="table">
     <thead><tr><th>Date</th><th>Topic</th><th class="text-end">Present</th><th>Who</th></tr></thead>
@@ -73,7 +74,7 @@
   </table>
 </div>
 
-<h2 class="mt-4">Check-ins that didn't count</h2>
+<h2 class="mt-5">Check-ins that didn't count</h2>
 <div class="table-responsive">
   <table class="table">
     <thead><tr><th>From</th><th>Submitted</th><th>Reason</th></tr></thead>

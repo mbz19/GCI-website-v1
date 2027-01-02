@@ -1,4 +1,5 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone with context %}
 {% block title %}Holdings{% endblock %}
 
 {% block content %}
@@ -15,7 +16,7 @@
 {%- endmacro %}
 
 <div class="d-flex justify-content-between align-items-baseline flex-wrap">
-  <h1>Holdings</h1>
+  {{ two_tone("All holdings") }}
   <small class="quiet">Showing {{ holdings|length }} of {{ summary.count }}. Prices can lag by up to 20 minutes.</small>
 </div>
 

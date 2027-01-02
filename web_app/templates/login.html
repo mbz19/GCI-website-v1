@@ -1,19 +1,24 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone with context %}
 {% block title %}Sign in{% endblock %}
 
 {% block content %}
-<div class="sign-in">
-  <a class="mark mark-large mb-4" href="{{ url_for('public_routes.home') }}" aria-label="Georgetown Collegiate Investors website">GCI</a>
-  <h1>Member sign-in</h1>
-  <p class="quiet">Check your attendance, read club news and follow the portfolio.</p>
-  {% if ready %}
-  <form method="post" action="{{ url_for('auth_routes.start_google') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-primary btn-lg w-100">Sign in with Google</button>
-  </form>
-  <p class="quiet mt-3">Use your Georgetown account. You need to be on the club's member list.</p>
-  {% else %}
-  <div class="alert alert-warning">Google sign-in isn't set up yet. The README explains how.</div>
-  {% endif %}
+<div class="row sign-in">
+  <div class="col-lg-6"><img src="{{ site.PHOTOS.our_values }}?format=1500w" alt="GCI members in business dress on the steps of a campus building"></div>
+  <div class="col-lg-6">
+    {% block sign_in %}
+    {{ two_tone("Member sign-in") }}
+    <p>Check your attendance, read club news and follow the portfolio.</p>
+    {% if ready %}
+    <form method="post" action="{{ url_for('auth_routes.start_google') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary w-100">Sign in with Google</button>
+    </form>
+    <p class="quiet mt-4">Use your Georgetown account. You need to be on the club's member list.</p>
+    {% else %}
+    <div class="alert alert-warning">Google sign-in isn't set up yet. The README explains how.</div>
+    {% endif %}
+    {% endblock %}
+  </div>
 </div>
 {% endblock %}

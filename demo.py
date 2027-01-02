@@ -16,19 +16,17 @@ from web_app import create_app
 from web_app.auth import sign_in
 
 PICKER = """
-{% extends "bootstrap_5_layout.html" %}
-{% block content %}
-<div class="sign-in">
-  <span class="mark mark-large mb-4">GCI</span>
-  <h1>Demo sign-in</h1>
-  <p class="quiet">Made-up people and numbers. Pick who to sign in as.</p>
-  <form method="post" class="d-grid gap-2">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% for email, label in people %}
-    <button class="btn btn-primary" name="email" value="{{ email }}">{{ label }}</button>
-    {% endfor %}
-  </form>
-</div>
+{% extends "login.html" %}
+{% block title %}Demo sign-in{% endblock %}
+{% block sign_in %}
+<h1>Demo <span>sign-in.</span></h1>
+<p>Made-up people and numbers. Pick who to sign in as.</p>
+<form method="post" class="d-grid gap-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for email, label in people %}
+  <button class="btn btn-primary" name="email" value="{{ email }}">{{ label }}</button>
+  {% endfor %}
+</form>
 {% endblock %}
 """
 PEOPLE = [

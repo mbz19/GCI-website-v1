@@ -1,9 +1,10 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone, two_tone with context %}
 {% block title %}Not on the member list{% endblock %}
 
 {% block content %}
-<div class="sign-in">
-  <h1>You're not on the member list</h1>
+<div class="form-narrow">
+  {{ two_tone("You're not on the member list") }}
   <p>You signed in as <strong>{{ email }}</strong>, which isn't on GCI's member list.</p>
   <p>If you're a member, email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> and ask to be added.</p>
   <a class="btn btn-primary" href="{{ url_for('auth_routes.login') }}">Use a different account</a>

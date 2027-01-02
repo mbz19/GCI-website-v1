@@ -1,5 +1,5 @@
 {% extends "bootstrap_5_layout.html" %}
-{% from "_macros.html" import csrf with context %}
+{% from "_macros.html" import csrf, two_tone with context %}
 {% block title %}GBMs{% endblock %}
 
 {% set is_board = user.role == 'board' %}
@@ -40,7 +40,7 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
-  <h1>General body meetings</h1>
+  {{ two_tone("General body meetings") }}
   {% if is_board %}<a class="btn btn-primary" href="{{ url_for('meeting_routes.edit_meeting') }}">Add a meeting</a>{% endif %}
 </div>
 {% if meetings is none %}
