@@ -35,7 +35,7 @@ pip install -r requirements.txt
 python demo.py
 ```
 
-Open http://127.0.0.1:5050, click **Member login** and pick a role. Nothing is saved.
+Open http://127.0.0.1:5050, click **Login** and pick a role. Nothing is saved.
 
 ## Project structure
 
@@ -56,7 +56,7 @@ Open http://127.0.0.1:5050, click **Member login** and pick a role. Nothing is s
 │   ├── __init__.py           # create_app()
 │   ├── auth.py               # Google sign-in and the check before every page
 │   ├── routes/               # one file per area; public_routes.py is the public site
-│   ├── static/               # portal.css, and public.css for the public pages
+│   ├── static/               # site.css for every page (type, header, footer), then portal.css or public.css
 │   └── templates/            # public/ has the public pages
 ├── demo.py                   # the made-up data version
 └── test/
@@ -147,7 +147,7 @@ On Render's free plan, the first visit after 15 idle minutes takes about a minut
 
 ### Moving the domain
 
-The public pages copy the layout and page addresses of the Squarespace site as of January 2027. Its fonts need an Adobe Fonts license, so these pages use the closest free ones; the note at the top of `public.css` says how to switch.
+The public pages copy the layout and page addresses of the Squarespace site as of January 2027. Its fonts need an Adobe Fonts license, so these pages use the closest free ones; the note at the top of `site.css` says how to switch.
 
 The blog posts, photos, sample PDFs, investor form and the password-protected member pages are still on Squarespace, and this site links to them. **Keep Squarespace running.** Before pointing `georgetowninvest.com` here, set `OLD_SITE_URL` to the site's `squarespace.com` address, or those links will lead back to this app.
 

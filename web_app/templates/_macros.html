@@ -1,10 +1,13 @@
+{# a page heading in the public site's style: the last word is orange and ends with a period #}
+{% macro two_tone(text) %}{% set words = text.split() %}<h1>{% if words | length > 1 %}{{ words[:-1] | join(' ') }} <span>{{ words[-1] }}.</span>{% else %}{{ text }}{% endif %}</h1>{% endmacro %}
+
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 
 {% macro tone(number) %}{{ 'gain' if (number or 0) >= 0 else 'loss' }}{% endmacro %}
 
 {% macro portfolio_figures(summary) %}
 <dl class="figures my-3">
-  <div><dt>Current value</dt><dd>{{ summary.total_value | usd }}</dd></div>
+  <div class="key"><dt>Current value</dt><dd>{{ summary.total_value | usd }}</dd></div>
   <div><dt>Cost</dt><dd>{{ summary.total_cost | usd }}</dd></div>
   <div><dt>Gain or loss</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_gain | usd }}</dd></div>
   <div><dt>Return</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_return | pct }}</dd></div>

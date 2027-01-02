@@ -1,10 +1,10 @@
 {% extends "bootstrap_5_layout.html" %}
-{% from "_macros.html" import csrf with context %}
+{% from "_macros.html" import csrf, two_tone with context %}
 {% set heading = 'Change a meeting' if meeting else 'Add a meeting' %}
 {% block title %}{{ heading }}{% endblock %}
 
 {% block content %}
-<h1>{{ heading }}</h1>
+{{ two_tone(heading) }}
 <form method="post" class="row g-3 form-narrow">
   {{ csrf() }}
   <div class="col-sm-6">

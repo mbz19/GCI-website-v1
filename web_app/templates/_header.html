@@ -1,0 +1,26 @@
+{# the top of every page. menu is a list of (label, address, pages in its dropdown) #}
+{% macro menu_link(label, href) %}<a href="{{ href }}"{% if href.startswith('http') %} target="_blank" rel="noopener"{% elif href == request.path %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="{{ url_for('home_routes.home' if in_portal else 'public_routes.home') }}"><img src="{{ site.LOGO }}?format=300w" alt="{{ 'GCI portal home' if in_portal else 'Georgetown Collegiate Investors home' }}" width="120" height="120"></a>
+    <nav class="menu" id="menu" aria-label="Main">
+      {% for label, href, pages in menu %}
+      {# underline the heading you're under, such as Portfolio on the holdings page #}
+      {% set inside = request.path in pages | map('last') or (href not in ('/', '/members') and (request.path ~ '/').startswith(href ~ '/')) %}
+      <div class="item{{ ' folder' if pages }}{{ ' here' if inside or request.path == href }}">
+        {{ menu_link(label, href) }}
+        {% if pages %}<div class="dropdown">{% for page_label, page_href in pages %}{{ menu_link(page_label, page_href) }}{% endfor %}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </nav>
+    {% if in_portal %}
+    <form method="post" action="{{ url_for('auth_routes.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="login">Sign out</button>
+    </form>
+    {% else %}
+    <a class="login" href="{{ url_for('home_routes.home') }}">{{ 'Portal' if session.get('email') else 'Login' }}</a>
+    {% endif %}
+    <button class="menu-button" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"></button>
+  </div>
+</header>

@@ -2,13 +2,16 @@
 {% from "_macros.html" import tone, byline with context %}
 {% block title %}Home{% endblock %}
 
+{% block page %}home{% endblock %}
+
 {% block hero %}
 <section class="next-gbm" aria-label="Next general body meeting">
-  <div class="container">
+  <img src="{{ site.PHOTOS.meeting }}?format=2500w" alt="">
+  <div class="wrap">
     {% if next_gbm %}
-      <p class="mb-0">{{ 'Happening now' if in_progress else 'Next general body meeting' }}</p>
-      <h1>{{ next_gbm.date.strftime('%A, %B') }} {{ next_gbm.date.day }}</h1>
-      <p class="fs-5 mb-3">{{ next_gbm.topic }}, {{ next_gbm.window }}{% if next_gbm.location %}, {{ next_gbm.location }}{% endif %}</p>
+      <p class="label">{{ 'Happening now' if in_progress else 'Next general body meeting' }}</p>
+      <h1>{{ next_gbm.date.strftime('%A, %B') }} {{ next_gbm.date.day }} <span>{{ next_gbm.topic }}.</span></h1>
+      <p>{{ next_gbm.window }}{% if next_gbm.location %}, {{ next_gbm.location }}{% endif %}</p>
       {% if next_gbm.note %}<p>{{ next_gbm.note }}</p>{% endif %}
     {% else %}
       <h1>{{ 'No GBMs scheduled yet' if meetings is not none else 'GBM dates are unavailable' }}</h1>
@@ -89,7 +92,7 @@
       <h2>Club portfolio</h2>
       {% if summary %}
         <dl class="figures mb-3">
-          <div><dt>Value</dt><dd>{{ summary.total_value | usd }}</dd></div>
+          <div class="key"><dt>Value</dt><dd>{{ summary.total_value | usd }}</dd></div>
           <div><dt>Return</dt><dd class="{{ tone(summary.total_gain) }}">{{ summary.total_return | pct }}</dd></div>
         </dl>
         {% if my_sector %}

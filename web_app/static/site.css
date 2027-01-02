@@ -1,0 +1,94 @@
+/* What the public pages and the member portal share: type, header, menu and footer.
+   Sizes and positions were measured from georgetowninvest.com on January 1, 2027. It uses Proxima Nova and Objektiv, which need an Adobe Fonts license. Figtree and Albert Sans are the closest
+   free matches, and the letter spacing makes up the difference in width. With a license, add the Adobe Fonts link to
+   _head.html, put proxima-nova and objektiv-mk3 first in these two lists, and remove the letter spacing from body, h1 and h2. */
+:root {
+  --text-font: "Figtree", "Helvetica Neue", Arial, sans-serif;
+  --heading-font: "Albert Sans", "Figtree", "Helvetica Neue", Arial, sans-serif;
+  --navy: #0a2852;
+  --orange: #ff8c00;
+  --gap: 34px;
+  --side: 50px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #222; font: 300 23px/1.8 var(--text-font); letter-spacing: -0.0125em; }
+img { display: block; max-width: 100%; }
+a { color: #2b6cb0; text-decoration: none; border-bottom: 1px solid #c5d5e6; }
+a:hover { border-color: currentColor; }
+strong { font-weight: 700; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: 100%; max-width: calc(1580px + 2 * var(--side)); margin-inline: auto; padding-inline: var(--side); }
+
+h1, h2 { position: relative; top: -0.13em; margin: 0; color: #000; font-family: var(--heading-font); font-weight: 250; letter-spacing: 0.018em; }
+h1 { font-size: 59px; line-height: 0.9; }
+h1 span { color: var(--orange); }
+h2 { font-size: 35px; line-height: 1.1; }
+h3 { margin: 0; color: #214a73; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: 0.013em; text-transform: uppercase; }
+h3.large { font-size: 30px; line-height: 30px; letter-spacing: 0; }
+h3 a { color: inherit; }
+
+/* header */
+.top { position: relative; z-index: 2; height: 181px; border-bottom: 1px solid #e3e3e3; }
+.top .wrap { display: flex; align-items: center; padding-top: 49px; }
+.top a { border: 0; }
+.logo img { width: 120px; height: 120px; margin-top: 6px; }
+.menu { display: flex; gap: 30px; margin: 6px 0 0 auto; }
+.menu a, .login { color: #000; font-size: 15px; font-weight: 700; line-height: 34px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.login { margin: 6px 20px 0 30px; }
+.item { position: relative; }
+.item > a { display: block; }
+.dropdown { display: none; position: absolute; top: 34px; left: -15px; padding: 15px; background: #000; }
+.dropdown a { display: block; color: #fff; line-height: 26.5px; }
+.dropdown a:hover { text-decoration: underline; }
+.folder:hover .dropdown, .folder:focus-within .dropdown { display: block; }
+.item:nth-child(n+6) .dropdown { left: auto; right: -15px; }
+.menu-button { display: none; }
+
+.home .top { position: absolute; inset: 0 0 auto; border: 0; }
+.home .item > a, .home .login { color: #fff; }
+.home .dropdown { background: #fff; }
+.home .dropdown a { color: #092571; }
+
+/* footer */
+footer { flex: 1; padding: 100px 0; background: #083059; color: #fff; }
+footer p { margin: 0 0 16px; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: 0.013em; text-transform: uppercase; }
+footer a { color: inherit; border-color: currentColor; }
+footer .reach { margin-block: 40px; }
+.social { display: flex; justify-content: center; gap: 18px; }
+.social a { width: 32px; height: 32px; border: 0; }
+.social svg { display: block; fill: #fff; }
+.social svg[fill="none"] { fill: none; }
+
+@media (max-width: 960px) {
+  .login { margin-left: auto; margin-right: 24px; }
+  .menu-button { display: block; margin-top: 6px; position: relative; width: 24px; height: 34px; padding: 0; border: 0; background: none; color: #000; cursor: pointer; }
+  .menu-button::before, .menu-button::after { content: ""; position: absolute; left: 0; width: 24px; height: 3px; top: 11px; background: currentColor; }
+  .menu-button::after { top: 20px; }
+  .home .menu-button { color: #fff; }
+  .menu { display: none; }
+  .menu-open { overflow: hidden; }
+  .menu-open .menu { display: block; position: fixed; inset: 0; z-index: 3; margin: 0; padding: 34px 54px; overflow-y: auto; background: #000; }
+  .menu-open .menu-button { position: fixed; top: 14px; right: 20px; z-index: 4; color: #fff; }
+  .menu-open .menu-button::before { top: 16px; transform: rotate(45deg); }
+  .menu-open .menu-button::after { top: 16px; transform: rotate(-45deg); }
+  .home .menu a, .menu a { display: block; color: #fff; font-size: 16px; font-weight: 400; line-height: 46px; letter-spacing: 0; text-transform: none; }
+  .folder > a::after { content: " »"; }
+  .dropdown, .folder:hover .dropdown, .folder:focus-within .dropdown { display: none; position: static; padding: 0 0 0 24px; background: none; }
+  .folder.open .dropdown { display: block; }
+  .home .dropdown { background: none; }
+  .home .dropdown a { color: #fff; }
+}
+
+@media (max-width: 640px) {
+  :root { --side: 20px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 28px; }
+  .top, .home .top { position: relative; height: 112px; border: 0; }
+  .top .wrap { padding-top: 16px; }
+  .login, .menu-button { margin-top: 0; }
+  .logo img { width: 80px; height: 80px; margin: 0; }
+  .home .login, .home .menu-button { color: #000; }
+  .menu-open .menu-button { color: #fff; }
+  footer { padding: 37px 0; }
+}

@@ -1,8 +1,9 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone with context %}
 {% block title %}My attendance{% endblock %}
 
 {% block content %}
-<h1>My attendance</h1>
+{{ two_tone("My attendance") }}
 {% if record %}
   <dl class="figures my-3">
     <div><dt>Attended</dt><dd>{{ record.attended }} of {{ record.total }}</dd></div>

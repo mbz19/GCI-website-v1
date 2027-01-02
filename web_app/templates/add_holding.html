@@ -1,8 +1,9 @@
 {% extends "bootstrap_5_layout.html" %}
+{% from "_macros.html" import two_tone with context %}
 {% block title %}Add a holding{% endblock %}
 
 {% block content %}
-<h1>Add a holding</h1>
+{{ two_tone("Add a holding") }}
 <p class="quiet">
   Adds a row to the holdings sheet, in A–Z order with the other stocks.
   Price, value, gain and P/E fill in from Google Finance.
